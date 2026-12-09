@@ -1,0 +1,66 @@
+package com.example.plantcarecompanion.data
+
+import com.example.plantcarecompanion.data.local.CareLog
+import com.example.plantcarecompanion.data.local.CareLogDao
+import com.example.plantcarecompanion.data.local.CareType
+import com.example.plantcarecompanion.data.local.Plant
+import com.example.plantcarecompanion.data.local.PlantDao
+import com.example.plantcarecompanion.data.local.PlantPhoto
+import com.example.plantcarecompanion.data.local.PlantPhotoDao
+import com.example.plantcarecompanion.data.local.PlantWithDetails
+import kotlinx.coroutines.flow.Flow
+import java.time.LocalDate
+
+/**
+ * The single place the rest of the app gets plant data from.
+ * ViewModels and the reminder worker talk to this class, never to the DAOs directly.
+ */
+class PlantRepository(
+    private val plantDao: PlantDao,
+    private val careLogDao: CareLogDao,
+    private val photoDao: PlantPhotoDao,
+) {
+    // ----- Plants -----
+    fun getAllPlants(): Flow<List<Plant>> = plantDao.getAll()
+
+    fun getPlant(id: Long): Flow<Plant?> = plantDao.getById(id)
+
+    fun getPlantWithDetails(id: Long): Flow<PlantWithDetails?> = plantDao.getWithDetails(id)
+
+    fun getPlantsDueForWater(today: LocalDate = LocalDate.now()): Flow<List<Plant>> =
+        plantDao.getDueForWater(today)
+
+    suspend fun getPlantsDueForWaterOnce(today: LocalDate = LocalDate.now()): List<Plant> =
+        plantDao.getDueForWaterOnce(today)
+
+    /** @return the new plant's id. */
+    suspend fun addPlant(plant: Plant): Long = plantDao.insert(plant)
+
+    suspend fun updatePlant(plant: Plant) = plantDao.update(plant)
+
+    /** Also deletes the plant's logs and photo rows (CASCADE). */
+    suspend fun deletePlant(plant: Plant) = plantDao.delete(plant)
+
+    /**
+     * Marks a plant as watered on [date]: updates its last-watered date and
+     * adds a WATER entry to its care history.
+     */
+    suspend fun markWatered(plant: Plant, date: LocalDate = LocalDate.now()) {
+        plantDao.update(plant.copy(lastWatered = date))
+        careLogDao.insert(CareLog(plantId = plant.id, type = CareType.WATER, date = date))
+    }
+
+    // ----- Care logs -----
+    fun getLogsForPlant(plantId: Long): Flow<List<CareLog>> = careLogDao.getForPlant(plantId)
+
+    suspend fun addLog(log: CareLog): Long = careLogDao.insert(log)
+
+    suspend fun deleteLog(log: CareLog) = careLogDao.delete(log)
+
+    // ----- Photos -----
+    fun getPhotosForPlant(plantId: Long): Flow<List<PlantPhoto>> = photoDao.getForPlant(plantId)
+
+    suspend fun addPhoto(photo: PlantPhoto): Long = photoDao.insert(photo)
+
+    suspend fun deletePhoto(photo: PlantPhoto) = photoDao.delete(photo)
+}
