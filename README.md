@@ -1,11 +1,11 @@
 # Plant Care Companion
 
-An Android app, built in Kotlin with Jetpack Compose, for tracking houseplants. It records each plant's room, watering interval, light needs, care history and growth photos. Every day it shows which plants need water, and the phone's light sensor works as a light meter for a plant's spot.
+An Android app, built in Kotlin with Jetpack Compose, for tracking houseplants. It records each plant's room, watering interval, light needs, care history and growth photos. Every day it shows which plants need water and sends a reminder, the phone's light sensor works as a light meter for a plant's spot, and shaking the phone on a plant's page logs watering.
 
 ## Links
 
 - **Clickable prototype (Figma, view only):** [Plant Care App – Wireframes](https://www.figma.com/design/256I1ttGK6QFw9wwfIKoVC/Plant-Care-App-%E2%80%93-Wireframes?node-id=0-1)
-  - Open the **Prototype** view and choose a flow: *Portrait prototype* or *Landscape prototype*.
+  - Open the **Prototype** view and choose a flow: *Portrait*, *Landscape*, *Dark mode* or *Dark landscape prototype*.
 - **Report:** *To do*
 - **Video:** *To do*
 
@@ -14,28 +14,26 @@ An Android app, built in Kotlin with Jetpack Compose, for tracking houseplants. 
 | Screen | Purpose | Room operation |
 | --- | --- | --- |
 | Home (start destination) | Plants due today, quick "Watered" action | Read, Update (last watered) |
-| Plant list | All plants, search and filter by room | Read, Delete (swipe or menu) |
-| Plant detail | Info, care history, photo timeline | Read, Create (care log), Delete |
+| Plant list | All plants, search and filter by room | Read |
+| Plant detail | Info, care history, photo timeline, shake to water | Read, Create (care log, watering), Delete (plant, log, photo) |
 | Add / Edit plant | Form with validation | Create, Update |
-| Camera | CameraX preview and capture | Create (photo record) |
+| Camera | CameraX preview, front/back switch, capture | Create (photo record) |
 | Light meter | Live lux reading, compared with the plant's need | Update (saves measured light) |
-| Settings | Theme, reminder time, notifications on or off | DataStore |
+| Settings | Daily watering check ("Run check now"), shake to water on or off | DataStore |
 
-The navigation bar has three tabs: Home, Plants and Settings. In landscape it becomes a navigation rail. The Light meter and Camera open from Plant detail.
+The navigation bar has three tabs: Home, Plants and Settings. In landscape it becomes a navigation rail. The Light meter and Camera open from Plant detail. Deleting a plant shows a Snackbar with Undo.
 
 ## Features mapped to requirements
 
-*To do: fill in as each phase is built.*
-
 | Requirement | Where in the app | Status |
 | --- | --- | --- |
-| Material 3 screens and navigation | | Not started |
-| Room persistence and CRUD | | Not started |
-| ViewModel and StateFlow | | Not started |
-| CameraX (preview, capture, display) | | Not started |
-| Sensors: light meter, shake to water | | Not started |
-| WorkManager daily watering check | | Not started |
-| Portrait, landscape, light and dark themes | | Not started |
+| Material 3 screens and navigation | `ui/theme/`, `navigation/`, `ui/PlantCareApp.kt` (bar in portrait, rail in landscape) | Done |
+| Room persistence and CRUD | `data/local/` (Plant, CareLog, PlantPhoto, DAOs), `data/PlantRepository.kt` | Done |
+| ViewModel and StateFlow | `viewmodel/` (one ViewModel per screen, built by `AppViewModelProvider`) | Done |
+| CameraX (preview, capture, display) | `ui/screens/CameraScreen.kt`, `ui/components/CameraPreview.kt`, photo timeline on Plant detail (Coil) | Done |
+| Sensors: light meter, shake to water | `sensors/` (`callbackFlow` wrappers), `ui/screens/LightMeterScreen.kt`, Plant detail | Done |
+| WorkManager daily watering check | `work/` (`WateringReminderWorker`, `ReminderScheduler`), Settings | Done |
+| Portrait, landscape, light and dark themes | Bar/rail and camera layouts done; theme choice and landscape polish in progress | In progress |
 | Tests | | Not started |
 
 ## Tech stack
@@ -44,6 +42,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 - Navigation Compose 2.9.0
 - Lifecycle ViewModel Compose
 - Room 2.7.2 (compiler through KSP)
+- DataStore Preferences 1.1.7 for settings
 - CameraX 1.4.2
 - WorkManager 2.10.2
 - Coil 2.7.0 for photos
@@ -54,10 +53,14 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 - Minimum SDK 26, target SDK 37
 - Android Studio: *To do: add the version used*
 - Clone the repo, open the `PlantCareCompanion` folder in Android Studio, let Gradle sync, then run the `app` configuration on an emulator (Pixel, API 34 or newer).
+- Permissions the app asks for: camera (when you first open Add photo) and notifications (once at start, Android 13+ only). The app still works if you say no.
 
 ## Faking sensors and the camera in the emulator
 
-*To do.* Plan: Extended Controls → Virtual sensors for the light sensor and the accelerometer, and Extended Controls → Camera → VirtualScene for the back camera.
+- **Camera:** in the AVD settings set the back camera to *VirtualScene* (a 3D room you can move around in) and the front camera to *Emulated*.
+- **Light sensor:** Extended Controls (`...`) → Virtual sensors → *Light*, move the slider. Or from a terminal: `adb emu sensor set light 5200`.
+- **Shake:** Extended Controls → Virtual sensors → move the device quickly. Or hold a high acceleration for about a second: `adb emu sensor set acceleration 30:0:9.8`, then set it back with `adb emu sensor set acceleration 0:9.8:0`.
+- **Watering reminder:** Settings → *Run check now* runs the same worker straight away. The daily check runs at 09:00.
 
 ## Running the tests
 
@@ -65,4 +68,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 
 ## Known limitations
 
-*To do.*
+- The reminder time is fixed at 09:00 for now (a time picker is planned).
+- On a device without a light sensor the light meter shows a message instead of readings, and without an accelerometer the shake setting is turned off.
+- Photos are kept in the app's private storage, so they are lost if the app is uninstalled.
+- In portrait, the Undo Snackbar after deleting a plant covers the Add button for a few seconds.
