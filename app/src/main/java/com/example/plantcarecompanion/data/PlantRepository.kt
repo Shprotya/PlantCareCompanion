@@ -9,6 +9,7 @@ import com.example.plantcarecompanion.data.local.PlantPhoto
 import com.example.plantcarecompanion.data.local.PlantPhotoDao
 import com.example.plantcarecompanion.data.local.PlantWithDetails
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 
 /**
@@ -69,6 +70,10 @@ class PlantRepository(
 
     // ----- Photos -----
     fun getPhotosForPlant(plantId: Long): Flow<List<PlantPhoto>> = photoDao.getForPlant(plantId)
+
+    /** plantId -> file path of that plant's newest photo. */
+    fun getLatestPhotoPaths(): Flow<Map<Long, String>> =
+        photoDao.getLatestPerPlant().map { photos -> photos.associate { it.plantId to it.filePath } }
 
     suspend fun addPhoto(photo: PlantPhoto): Long = photoDao.insert(photo)
 

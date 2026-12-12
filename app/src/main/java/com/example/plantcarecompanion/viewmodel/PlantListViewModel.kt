@@ -20,6 +20,8 @@ data class PlantListUiState(
     /** null means "All rooms". */
     val selectedRoom: String? = null,
     val totalPlants: Int = 0,
+    /** plantId -> newest photo, for the card images. */
+    val photoPaths: Map<Long, String> = emptyMap(),
     val error: String? = null,
 ) {
     val hasNoPlants get() = !isLoading && error == null && totalPlants == 0
@@ -33,7 +35,7 @@ class PlantListViewModel(repository: PlantRepository) : ViewModel() {
     private val selectedRoom = MutableStateFlow<String?>(null)
 
     val uiState: StateFlow<PlantListUiState> =
-        combine(repository.getAllPlants(), query, selectedRoom) { all, q, room ->
+        combine(repository.getAllPlants(), repository.getLatestPhotoPaths(), query, selectedRoom) { all, photos, q, room ->
             val filtered = all.filter { plant ->
                 (room == null || plant.location == room) &&
                     (q.isBlank() || plant.name.contains(q, ignoreCase = true) ||
@@ -46,6 +48,7 @@ class PlantListViewModel(repository: PlantRepository) : ViewModel() {
                 query = q,
                 selectedRoom = room,
                 totalPlants = all.size,
+                photoPaths = photos,
             )
         }
             .catch { emit(PlantListUiState(isLoading = false, error = "Couldn't load your plants.")) }

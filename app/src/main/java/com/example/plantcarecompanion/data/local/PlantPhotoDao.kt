@@ -18,4 +18,13 @@ interface PlantPhotoDao {
     /** Oldest first, so the photo timeline reads left to right. */
     @Query("SELECT * FROM plant_photos WHERE plantId = :plantId ORDER BY takenAt")
     fun getForPlant(plantId: Long): Flow<List<PlantPhoto>>
+
+    /** Each plant's newest photo, used as the image on plant cards. */
+    @Query(
+        """
+        SELECT * FROM plant_photos AS p
+        WHERE takenAt = (SELECT MAX(takenAt) FROM plant_photos WHERE plantId = p.plantId)
+        """
+    )
+    fun getLatestPerPlant(): Flow<List<PlantPhoto>>
 }

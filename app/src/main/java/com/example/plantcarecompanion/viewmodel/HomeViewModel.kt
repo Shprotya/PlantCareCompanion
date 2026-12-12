@@ -17,6 +17,8 @@ data class HomeUiState(
     val duePlants: List<Plant> = emptyList(),
     /** How many plants exist at all, to tell "no plants yet" from "nothing due". */
     val totalPlants: Int = 0,
+    /** plantId -> newest photo, for the card images. */
+    val photoPaths: Map<Long, String> = emptyMap(),
     val error: String? = null,
 ) {
     val hasNoPlants get() = !isLoading && error == null && totalPlants == 0
@@ -28,8 +30,12 @@ class HomeViewModel(private val repository: PlantRepository) : ViewModel() {
     val today: LocalDate = LocalDate.now()
 
     val uiState: StateFlow<HomeUiState> =
-        combine(repository.getPlantsDueForWater(today), repository.getAllPlants()) { due, all ->
-            HomeUiState(isLoading = false, duePlants = due, totalPlants = all.size)
+        combine(
+            repository.getPlantsDueForWater(today),
+            repository.getAllPlants(),
+            repository.getLatestPhotoPaths(),
+        ) { due, all, photos ->
+            HomeUiState(isLoading = false, duePlants = due, totalPlants = all.size, photoPaths = photos)
         }
             .catch { emit(HomeUiState(isLoading = false, error = "Couldn't load your plants.")) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())

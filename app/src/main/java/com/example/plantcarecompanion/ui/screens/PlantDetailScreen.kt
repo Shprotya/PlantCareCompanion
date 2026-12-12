@@ -1,5 +1,24 @@
 package com.example.plantcarecompanion.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material.icons.filled.AddAPhoto
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import com.example.plantcarecompanion.data.local.PlantPhoto
+import com.example.plantcarecompanion.ui.components.PlantImage
+import java.io.File
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +39,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -107,8 +125,13 @@ fun PlantDetailContent(
     onDeleteConfirmed: () -> Unit,
     isDeleting: Boolean = false,
 ) {
-    // rememberSaveable keeps the dialog open across rotation.
+    // rememberSaveable keeps the dialog and the open photo across rotation.
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    var openPhotoId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val photos = uiState.details?.photos.orEmpty().sortedByDescending { it.takenAt }
+    photos.firstOrNull { it.id == openPhotoId }?.let { photo ->
+        PhotoViewer(photo = photo, onDismiss = { openPhotoId = null })
+    }
     val plantName = uiState.details?.plant?.name ?: "this plant"
 
     if (showDeleteDialog) {
@@ -159,7 +182,19 @@ fun PlantDetailContent(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item { PhotoPlaceholder() }
+                item {
+                    // Newest photo on top; tap it to see it full size.
+                    val latest = photos.firstOrNull()
+                    PlantImage(
+                        filePath = latest?.filePath,
+                        contentDescription = latest?.let { "Latest photo of ${details.plant.name}" },
+                        iconSize = 64.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(16f / 9f)
+                            .then(if (latest != null) Modifier.clickable { openPhotoId = latest.id } else Modifier),
+                    )
+                }
                 item { InfoTiles(details) }
                 item {
                     WaterCard(
@@ -180,6 +215,14 @@ fun PlantDetailContent(
                             Text("Add photo", Modifier.padding(start = 8.dp))
                         }
                     }
+                }
+                item {
+                    PhotoTimeline(
+                        photos = photos,
+                        plantName = details.plant.name,
+                        onPhotoClick = { openPhotoId = it.id },
+                        onAddPhoto = onAddPhoto,
+                    )
                 }
                 if (details.plant.notes.isNotBlank()) {
                     item {
@@ -213,24 +256,84 @@ fun PlantDetailContent(
     }
 }
 
-/** Stands in for the latest photo until the camera arrives in Phase 6. */
+/** Photos side by side, newest first, with the date under each. */
 @Composable
-private fun PhotoPlaceholder() {
-    Surface(
-        modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
-        shape = MaterialTheme.shapes.medium,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                Icons.Outlined.LocalFlorist,
-                contentDescription = null,
-                modifier = Modifier.size(64.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+private fun PhotoTimeline(
+    photos: List<PlantPhoto>,
+    plantName: String,
+    onPhotoClick: (PlantPhoto) -> Unit,
+    onAddPhoto: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Photos (${photos.size})", style = MaterialTheme.typography.titleMedium)
+        if (photos.isEmpty()) {
+            Text(
+                "No photos yet. Add one to track how your plant grows.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        } else {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(photos, key = { it.id }) { photo ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        PlantImage(
+                            filePath = photo.filePath,
+                            contentDescription = "Photo of $plantName, ${photo.takenAt.dateLabel()}",
+                            modifier = Modifier
+                                .size(96.dp)
+                                .clickable { onPhotoClick(photo) },
+                        )
+                        Text(photo.takenAt.dateLabel(), style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+                item {
+                    OutlinedIconButton(onClick = onAddPhoto, modifier = Modifier.size(96.dp), shape = MaterialTheme.shapes.small) {
+                        Icon(Icons.Filled.AddAPhoto, contentDescription = "Add photo")
+                    }
+                }
+            }
         }
     }
 }
+
+/** One photo full screen, over a dark background. */
+@Composable
+private fun PhotoViewer(photo: PlantPhoto, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
+            Box {
+                AsyncImage(
+                    model = File(photo.filePath),
+                    contentDescription = "Plant photo from ${photo.takenAt.dateLabel()}",
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(Color.Black.copy(alpha = 0.5f))
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close photo", tint = Color.White)
+                    }
+                    Text(
+                        photo.takenAt.dateLabel(),
+                        color = Color.White,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+private val PHOTO_DATE = DateTimeFormatter.ofPattern("d MMM yyyy")
+
+private fun Instant.dateLabel(): String = atZone(ZoneId.systemDefault()).format(PHOTO_DATE)
 
 @Composable
 private fun InfoTiles(details: PlantWithDetails) {

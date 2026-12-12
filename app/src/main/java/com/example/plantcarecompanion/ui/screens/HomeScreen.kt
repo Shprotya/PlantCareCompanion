@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material.icons.outlined.LocalFlorist
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -21,7 +20,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -36,6 +34,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantcarecompanion.data.local.Plant
 import com.example.plantcarecompanion.ui.components.EmptyState
 import com.example.plantcarecompanion.ui.components.LoadingState
+import com.example.plantcarecompanion.ui.components.PlantThumbnail
 import com.example.plantcarecompanion.ui.components.waterStatus
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.HomeUiState
@@ -133,7 +132,7 @@ fun HomeContent(
                     )
                 }
                 items(uiState.duePlants, key = { it.id }) { plant ->
-                    DuePlantCard(plant, onClick = { onPlantClick(plant.id) }, onWatered = { onWatered(plant) })
+                    DuePlantCard(plant, uiState.photoPaths[plant.id], onClick = { onPlantClick(plant.id) }, onWatered = { onWatered(plant) })
                 }
                 item {
                     TextButton(onClick = onSeeAllPlants) { Text("See all plants") }
@@ -144,14 +143,14 @@ fun HomeContent(
 }
 
 @Composable
-private fun DuePlantCard(plant: Plant, onClick: () -> Unit, onWatered: () -> Unit) {
+private fun DuePlantCard(plant: Plant, photoPath: String?, onClick: () -> Unit, onWatered: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PlantThumbnail()
+            PlantThumbnail(photoPath, plant.name)
             Column(Modifier.weight(1f)) {
                 Text(plant.name, style = MaterialTheme.typography.titleMedium)
                 Text(
@@ -165,22 +164,5 @@ private fun DuePlantCard(plant: Plant, onClick: () -> Unit, onWatered: () -> Uni
                 Text("Watered", modifier = Modifier.padding(start = 6.dp))
             }
         }
-    }
-}
-
-/** Square placeholder until plant photos arrive in Phase 6. */
-@Composable
-fun PlantThumbnail(modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier.size(56.dp),
-        shape = MaterialTheme.shapes.small,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-    ) {
-        Icon(
-            Icons.Outlined.LocalFlorist,
-            contentDescription = null,
-            modifier = Modifier.padding(14.dp),
-            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-        )
     }
 }

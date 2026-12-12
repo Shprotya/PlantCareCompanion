@@ -37,6 +37,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantcarecompanion.data.local.Plant
 import com.example.plantcarecompanion.ui.components.EmptyState
 import com.example.plantcarecompanion.ui.components.LoadingState
+import com.example.plantcarecompanion.ui.components.PlantThumbnail
 import com.example.plantcarecompanion.ui.components.waterStatus
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.PlantListUiState
@@ -109,7 +110,7 @@ fun PlantListContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(uiState.plants, key = { it.id }) { plant ->
-                            PlantRow(plant, onClick = { onPlantClick(plant.id) })
+                            PlantRow(plant, uiState.photoPaths[plant.id], onClick = { onPlantClick(plant.id) })
                         }
                     }
                 }
@@ -163,14 +164,14 @@ private fun SearchAndFilters(
 }
 
 @Composable
-private fun PlantRow(plant: Plant, onClick: () -> Unit) {
+private fun PlantRow(plant: Plant, photoPath: String?, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            PlantThumbnail()
+            PlantThumbnail(photoPath, plant.name)
             Column(Modifier.weight(1f)) {
                 Text(plant.name, style = MaterialTheme.typography.titleMedium)
                 if (plant.species.isNotBlank()) {
