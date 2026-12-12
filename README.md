@@ -19,7 +19,7 @@ An Android app, built in Kotlin with Jetpack Compose, for tracking houseplants. 
 | Add / Edit plant | Form with validation | Create, Update |
 | Camera | CameraX preview, front/back switch, capture | Create (photo record) |
 | Light meter | Live lux reading, compared with the plant's need | Update (saves measured light) |
-| Settings | Daily watering check ("Run check now"), shake to water on or off | DataStore |
+| Settings | Theme (System / Light / Dark), reminder time, "Run check now", shake to water on or off | DataStore |
 
 The navigation bar has three tabs: Home, Plants and Settings. In landscape it becomes a navigation rail. The Light meter and Camera open from Plant detail. Deleting a plant shows a Snackbar with Undo.
 
@@ -33,7 +33,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 | CameraX (preview, capture, display) | `ui/screens/CameraScreen.kt`, `ui/components/CameraPreview.kt`, photo timeline on Plant detail (Coil) | Done |
 | Sensors: light meter, shake to water | `sensors/` (`callbackFlow` wrappers), `ui/screens/LightMeterScreen.kt`, Plant detail | Done |
 | WorkManager daily watering check | `work/` (`WateringReminderWorker`, `ReminderScheduler`), Settings | Done |
-| Portrait, landscape, light and dark themes | Bar/rail and camera layouts done; theme choice and landscape polish in progress | In progress |
+| Portrait, landscape, light and dark themes | `ui/components/Orientation.kt` (one `isLandscape()` check), landscape layouts on every screen, theme choice in Settings | Done |
 | Tests | | Not started |
 
 ## Tech stack
@@ -60,7 +60,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 - **Camera:** in the AVD settings set the back camera to *VirtualScene* (a 3D room you can move around in) and the front camera to *Emulated*.
 - **Light sensor:** Extended Controls (`...`) → Virtual sensors → *Light*, move the slider. Or from a terminal: `adb emu sensor set light 5200`.
 - **Shake:** Extended Controls → Virtual sensors → move the device quickly. Or hold a high acceleration for about a second: `adb emu sensor set acceleration 30:0:9.8`, then set it back with `adb emu sensor set acceleration 0:9.8:0`.
-- **Watering reminder:** Settings → *Run check now* runs the same worker straight away. The daily check runs at 09:00.
+- **Watering reminder:** Settings → *Run check now* runs the same worker straight away. The daily check runs at the time chosen in Settings (09:00 by default).
 
 ## Running the tests
 
@@ -68,7 +68,6 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 
 ## Known limitations
 
-- The reminder time is fixed at 09:00 for now (a time picker is planned).
 - On a device without a light sensor the light meter shows a message instead of readings, and without an accelerometer the shake setting is turned off.
 - Photos are kept in the app's private storage, so they are lost if the app is uninstalled.
-- In portrait, the Undo Snackbar after deleting a plant covers the Add button for a few seconds.
+- Some light sensors (including the emulator's) only report when the light changes, so the light meter can wait a moment for its first reading.
