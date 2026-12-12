@@ -69,6 +69,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.example.plantcarecompanion.ui.TestTags
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -191,10 +193,13 @@ fun PlantDetailContent(
             title = { Text("Delete $plantName?") },
             text = { Text("Its care history and photos will be deleted too.") },
             confirmButton = {
-                TextButton(onClick = {
-                    showDeleteDialog = false
-                    onDeleteConfirmed()
-                }) { Text("Delete") }
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        onDeleteConfirmed()
+                    },
+                    modifier = Modifier.testTag(TestTags.CONFIRM_DELETE_BUTTON),
+                ) { Text("Delete") }
             },
             dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") } },
         )
@@ -213,7 +218,7 @@ fun PlantDetailContent(
                 actions = {
                     if (uiState.details != null) {
                         IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit plant") }
-                        IconButton(onClick = { showDeleteDialog = true }) {
+                        IconButton(onClick = { showDeleteDialog = true }, modifier = Modifier.testTag(TestTags.DELETE_PLANT_BUTTON)) {
                             Icon(Icons.Filled.Delete, contentDescription = "Delete plant")
                         }
                     }

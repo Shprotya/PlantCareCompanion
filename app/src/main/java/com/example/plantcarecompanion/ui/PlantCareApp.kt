@@ -25,6 +25,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -100,6 +101,7 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
             if (showAddButton) {
                 FloatingActionButton(
                     onClick = { navController.navigate(Screen.EditPlant.createRoute()) },
+                    modifier = Modifier.testTag(TestTags.ADD_PLANT_BUTTON),
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                 ) { Icon(Icons.Filled.Add, contentDescription = "Add plant") }
@@ -181,6 +183,7 @@ private fun PlantCareNavigationRail(
         header = {
             FloatingActionButton(
                 onClick = onAddPlant,
+                modifier = Modifier.testTag(TestTags.ADD_PLANT_BUTTON),
                 containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                 contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
             ) {

@@ -36,6 +36,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import com.example.plantcarecompanion.ui.TestTags
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -115,7 +117,7 @@ fun EditPlantContent(
                     // Landscape has little height (less still with the keyboard open), so Save
                     // moves up into the top bar, where it is always on screen.
                     if (landscape && formReady) {
-                        Button(onClick = onSave, enabled = !uiState.isSaving, modifier = Modifier.padding(end = 8.dp)) {
+                        Button(onClick = onSave, enabled = !uiState.isSaving, modifier = Modifier.padding(end = 8.dp).testTag(TestTags.SAVE_BUTTON)) {
                             Text("Save plant")
                         }
                     }
@@ -135,7 +137,7 @@ fun EditPlantContent(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) { Text("Cancel") }
-                        Button(onClick = onSave, enabled = !uiState.isSaving, modifier = Modifier.weight(1f)) {
+                        Button(onClick = onSave, enabled = !uiState.isSaving, modifier = Modifier.weight(1f).testTag(TestTags.SAVE_BUTTON)) {
                             Text("Save plant")
                         }
                     }
@@ -175,12 +177,12 @@ private fun PlantFormFields(
             value = form.name,
             onValueChange = onNameChange,
             label = { Text("Name *") },
+            modifier = Modifier.fillMaxWidth().testTag(TestTags.NAME_FIELD),
             placeholder = { Text("e.g. Monstera") },
             isError = nameError != null,
             supportingText = nameError?.let { { Text(it) } },
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
-            modifier = Modifier.fillMaxWidth(),
         )
     }
     val species: @Composable () -> Unit = {
@@ -208,12 +210,12 @@ private fun PlantFormFields(
                 onValueChange = onWaterEveryDaysChange,
                 // Short label plus a "days" suffix, so it fits on one line at large font sizes.
                 label = { Text("Water every *") },
+                modifier = Modifier.weight(1f).testTag(TestTags.INTERVAL_FIELD),
                 suffix = { Text("days") },
                 isError = intervalError != null,
                 supportingText = { Text(intervalError ?: "${EditPlantUiState.MIN_DAYS}–${EditPlantUiState.MAX_DAYS} days") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next),
-                modifier = Modifier.weight(1f),
             )
             LightNeedField(form.lightNeed, onLightNeedChange, Modifier.weight(1f))
         }
