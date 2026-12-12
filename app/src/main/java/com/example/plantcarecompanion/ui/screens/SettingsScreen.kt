@@ -27,6 +27,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import java.time.LocalTime
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -143,7 +145,9 @@ private fun RemindersSection(
             },
         )
     }
+    // The whole row opens the time picker: a big touch target that fits any font size.
     ListItem(
+        modifier = Modifier.clickable(onClickLabel = "Change reminder time") { showTimePicker = true },
         headlineContent = { Text("Daily watering check") },
         supportingContent = {
             val next = uiState.nextDailyCheckAt?.let {
@@ -152,14 +156,14 @@ private fun RemindersSection(
             }
             Text(
                 buildString {
-                    append("Every day at $time: a notification if any plant needs water.")
+                    append("Every day at $time (tap to change): a notification if any plant needs water.")
                     uiState.dailyCheckState?.let { append("\nState: ${it.label()}") }
                     next?.let { append(" · next run $it") }
                 },
             )
         },
         leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
-        trailingContent = { TextButton(onClick = { showTimePicker = true }) { Text("Change time") } },
+        trailingContent = { Icon(Icons.Outlined.Schedule, contentDescription = null) },
     )
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
         Text(

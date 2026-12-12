@@ -206,7 +206,9 @@ private fun PlantFormFields(
             OutlinedTextField(
                 value = form.waterEveryDays,
                 onValueChange = onWaterEveryDaysChange,
-                label = { Text("Water every (days) *") },
+                // Short label plus a "days" suffix, so it fits on one line at large font sizes.
+                label = { Text("Water every *") },
+                suffix = { Text("days") },
                 isError = intervalError != null,
                 supportingText = { Text(intervalError ?: "${EditPlantUiState.MIN_DAYS}–${EditPlantUiState.MAX_DAYS} days") },
                 singleLine = true,

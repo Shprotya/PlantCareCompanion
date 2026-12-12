@@ -1,5 +1,11 @@
 package com.example.plantcarecompanion.ui.screens
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Surface
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
 import com.example.plantcarecompanion.ui.components.isLandscape
 import androidx.compose.foundation.layout.Column
@@ -24,9 +30,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -156,16 +159,48 @@ private fun LiveReading(lux: Float?, modifier: Modifier = Modifier) {
             fontWeight = FontWeight.SemiBold,
         )
         Text("lux", style = MaterialTheme.typography.titleMedium)
+        if (lux == null) {
+            // Some sensors only report when the light changes, so the first value can take a moment.
+            Text(
+                "Waiting for the light sensor… Move the phone a little.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
         Spacer(Modifier.height(16.dp))
-        val band = lux?.let(LightLevels::band)
-        // Shows which band the reading is in. Not clickable: it only displays.
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            LightBand.entries.forEachIndexed { index, entry ->
-                SegmentedButton(
-                    selected = entry == band,
-                    onClick = {},
-                    shape = SegmentedButtonDefaults.itemShape(index, LightBand.entries.size),
-                ) { Text(entry.label) }
+        LightBandIndicator(lux?.let(LightLevels::band))
+    }
+}
+
+/**
+ * Low / Medium / Bright with the current band filled in. It only displays, so it's
+ * plain text rather than buttons, and TalkBack reads it as one sentence ("Light level: Medium").
+ */
+@Composable
+private fun LightBandIndicator(band: LightBand?) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clearAndSetSemantics { contentDescription = "Light level: ${band?.label ?: "waiting for a reading"}" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        LightBand.entries.forEach { entry ->
+            val selected = entry == band
+            Surface(
+                modifier = Modifier.weight(1f),
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            ) {
+                Text(
+                    entry.label,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                    textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                )
             }
         }
     }
