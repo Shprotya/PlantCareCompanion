@@ -8,8 +8,11 @@ import com.example.plantcarecompanion.data.local.PlantDao
 import com.example.plantcarecompanion.data.local.PlantPhoto
 import com.example.plantcarecompanion.data.local.PlantPhotoDao
 import com.example.plantcarecompanion.data.local.PlantWithDetails
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.time.LocalDate
 
 /**
@@ -77,5 +80,17 @@ class PlantRepository(
 
     suspend fun addPhoto(photo: PlantPhoto): Long = photoDao.insert(photo)
 
-    suspend fun deletePhoto(photo: PlantPhoto) = photoDao.delete(photo)
+    /** Removes the photo's row and its image file. */
+    suspend fun deletePhoto(photo: PlantPhoto) {
+        photoDao.delete(photo)
+        deleteFiles(listOf(photo))
+    }
+
+    /**
+     * Deletes image files from storage. Used for a deleted photo, and for a deleted
+     * plant's photos once its Undo snackbar has gone.
+     */
+    suspend fun deleteFiles(photos: List<PlantPhoto>) = withContext(Dispatchers.IO) {
+        photos.forEach { File(it.filePath).delete() }
+    }
 }

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.plantcarecompanion.data.PlantRepository
 import com.example.plantcarecompanion.data.local.CareLog
 import com.example.plantcarecompanion.data.local.CareType
+import com.example.plantcarecompanion.data.local.PlantPhoto
 import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.navigation.Screen
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -63,6 +64,11 @@ class PlantDetailViewModel(
             repository.deletePlant(details.plant)
             _deleted.value = details
         }
+    }
+
+    /** Deletes the photo's row and its file. */
+    fun onDeletePhoto(photo: PlantPhoto) {
+        viewModelScope.launch { repository.deletePhoto(photo) }
     }
 
     fun onDeleteLog(log: CareLog) {

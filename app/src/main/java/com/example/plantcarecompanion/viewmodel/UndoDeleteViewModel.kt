@@ -14,4 +14,9 @@ class UndoDeleteViewModel(private val repository: PlantRepository) : ViewModel()
     fun restore(details: PlantWithDetails) {
         viewModelScope.launch { repository.restorePlant(details) }
     }
+
+    /** No Undo: the plant is gone for good, so its photo files can go too. */
+    fun deleteForGood(details: PlantWithDetails) {
+        viewModelScope.launch { repository.deleteFiles(details.photos) }
+    }
 }

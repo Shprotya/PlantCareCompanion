@@ -107,6 +107,7 @@ fun PlantDetailScreen(
         onAddLog = viewModel::onAddLog,
         onDeleteLog = viewModel::onDeleteLog,
         onDeleteConfirmed = viewModel::onDeleteConfirmed,
+        onDeletePhoto = viewModel::onDeletePhoto,
         isDeleting = deleted != null,
     )
 }
@@ -123,6 +124,7 @@ fun PlantDetailContent(
     onAddLog: (CareType) -> Unit,
     onDeleteLog: (CareLog) -> Unit,
     onDeleteConfirmed: () -> Unit,
+    onDeletePhoto: (PlantPhoto) -> Unit,
     isDeleting: Boolean = false,
 ) {
     // rememberSaveable keeps the dialog and the open photo across rotation.
@@ -130,7 +132,14 @@ fun PlantDetailContent(
     var openPhotoId by rememberSaveable { mutableStateOf<Long?>(null) }
     val photos = uiState.details?.photos.orEmpty().sortedByDescending { it.takenAt }
     photos.firstOrNull { it.id == openPhotoId }?.let { photo ->
-        PhotoViewer(photo = photo, onDismiss = { openPhotoId = null })
+        PhotoViewer(
+            photo = photo,
+            onDismiss = { openPhotoId = null },
+            onDelete = {
+                openPhotoId = null
+                onDeletePhoto(photo)
+            },
+        )
     }
     val plantName = uiState.details?.plant?.name ?: "this plant"
 
@@ -298,7 +307,22 @@ private fun PhotoTimeline(
 
 /** One photo full screen, over a dark background. */
 @Composable
-private fun PhotoViewer(photo: PlantPhoto, onDismiss: () -> Unit) {
+private fun PhotoViewer(photo: PlantPhoto, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete this photo?") },
+            text = { Text("The image file is removed from your phone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmDelete = false
+                    onDelete()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
+    }
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(modifier = Modifier.fillMaxSize(), color = Color.Black) {
             Box {
@@ -325,6 +349,9 @@ private fun PhotoViewer(photo: PlantPhoto, onDismiss: () -> Unit) {
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.weight(1f),
                     )
+                    IconButton(onClick = { confirmDelete = true }) {
+                        Icon(Icons.Filled.Delete, contentDescription = "Delete photo", tint = Color.White)
+                    }
                 }
             }
         }

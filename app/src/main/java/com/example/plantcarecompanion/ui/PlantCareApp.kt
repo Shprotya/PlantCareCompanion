@@ -77,7 +77,11 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
                 actionLabel = "Undo",
                 duration = SnackbarDuration.Long,
             )
-            if (result == SnackbarResult.ActionPerformed) undoViewModel.restore(details)
+            if (result == SnackbarResult.ActionPerformed) {
+                undoViewModel.restore(details)
+            } else {
+                undoViewModel.deleteForGood(details)
+            }
         }
     }
 
