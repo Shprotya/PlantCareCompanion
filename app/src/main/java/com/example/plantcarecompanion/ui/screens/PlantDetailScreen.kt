@@ -103,13 +103,16 @@ fun PlantDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val shakeMessage by viewModel.shakeMessage.collectAsStateWithLifecycle()
+    val shakeEnabled by viewModel.shakeEnabled.collectAsStateWithLifecycle()
     val id = viewModel.plantId
     val snackbarHostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Shake to water. repeatOnLifecycle starts collecting (and so the accelerometer)
     // when the screen is visible and stops it when the app goes to the background.
-    LaunchedEffect(lifecycleOwner) {
+    // Turning the setting off restarts this effect and skips the listener entirely.
+    LaunchedEffect(lifecycleOwner, shakeEnabled) {
+        if (!shakeEnabled) return@LaunchedEffect
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.shakes.collect { viewModel.onShake() }
         }
@@ -141,7 +144,7 @@ fun PlantDetailScreen(
         onDeletePhoto = viewModel::onDeletePhoto,
         isDeleting = deleted != null,
         snackbarHostState = snackbarHostState,
-        shakeToWater = true,
+        shakeToWater = shakeEnabled,
     )
 }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.plantcarecompanion.data.PlantRepository
+import com.example.plantcarecompanion.data.UserPreferencesRepository
 import com.example.plantcarecompanion.data.local.CareLog
 import com.example.plantcarecompanion.data.local.CareType
 import com.example.plantcarecompanion.data.local.PlantPhoto
@@ -40,6 +41,7 @@ class PlantDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: PlantRepository,
     shakeDetector: ShakeDetector,
+    preferences: UserPreferencesRepository,
 ) : ViewModel() {
 
     val plantId: Long = checkNotNull(savedStateHandle.get<Long>(Screen.ARG_PLANT_ID))
@@ -61,6 +63,12 @@ class PlantDetailViewModel(
      * visible (repeatOnLifecycle), so the sensor stops in the background.
      */
     val shakes: Flow<Unit> = shakeDetector.shakes
+
+    /** The "Shake to water" setting. When off, the screen doesn't listen at all. */
+    val shakeEnabled: StateFlow<Boolean> =
+        preferences.shakeToWater
+            .map { it && shakeDetector.isAvailable }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _shakeMessage = MutableStateFlow<ShakeMessage?>(null)
     val shakeMessage: StateFlow<ShakeMessage?> = _shakeMessage.asStateFlow()

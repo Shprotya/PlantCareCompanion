@@ -19,9 +19,17 @@ object AppViewModelProvider {
         initializer { HomeViewModel(repository()) }
         initializer { PlantListViewModel(repository()) }
         initializer { UndoDeleteViewModel(repository()) }
-        initializer { PlantDetailViewModel(createSavedStateHandle(), repository(), container().shakeDetector) }
+        initializer {
+            PlantDetailViewModel(
+                createSavedStateHandle(),
+                repository(),
+                container().shakeDetector,
+                container().userPreferences,
+            )
+        }
         initializer { CameraViewModel(createSavedStateHandle(), repository()) }
         initializer { LightMeterViewModel(createSavedStateHandle(), repository(), container().lightSensor) }
+        initializer { SettingsViewModel(container().userPreferences, container().shakeDetector.isAvailable) }
         initializer { EditPlantViewModel(createSavedStateHandle(), repository()) }
     }
 }

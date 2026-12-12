@@ -19,4 +19,6 @@ class AppContainer(private val context: Context) {
     val lightSensor: LightSensorManager by lazy { LightSensorManager(context) }
 
     val shakeDetector: ShakeDetector by lazy { ShakeDetector(context) }
+
+    val userPreferences: UserPreferencesRepository by lazy { UserPreferencesRepository(context) }
 }
