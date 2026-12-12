@@ -39,6 +39,13 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -63,10 +70,15 @@ fun PlantDetailScreen(
     onEdit: (Long) -> Unit,
     onAddPhoto: (Long) -> Unit,
     onMeasureLight: (Long) -> Unit,
+    onDeleted: (PlantWithDetails) -> Unit,
     viewModel: PlantDetailViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val deleted by viewModel.deleted.collectAsStateWithLifecycle()
     val id = viewModel.plantId
+
+    // Leave the screen once Room has deleted the plant.
+    LaunchedEffect(deleted) { deleted?.let(onDeleted) }
     PlantDetailContent(
         uiState = uiState,
         onBack = onBack,
@@ -76,6 +88,8 @@ fun PlantDetailScreen(
         onWateredToday = viewModel::onWateredToday,
         onAddLog = viewModel::onAddLog,
         onDeleteLog = viewModel::onDeleteLog,
+        onDeleteConfirmed = viewModel::onDeleteConfirmed,
+        isDeleting = deleted != null,
     )
 }
 
@@ -90,7 +104,29 @@ fun PlantDetailContent(
     onWateredToday: () -> Unit,
     onAddLog: (CareType) -> Unit,
     onDeleteLog: (CareLog) -> Unit,
+    onDeleteConfirmed: () -> Unit,
+    isDeleting: Boolean = false,
 ) {
+    // rememberSaveable keeps the dialog open across rotation.
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    val plantName = uiState.details?.plant?.name ?: "this plant"
+
+    if (showDeleteDialog) {
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            icon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+            title = { Text("Delete $plantName?") },
+            text = { Text("Its care history and photos will be deleted too.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteDialog = false
+                    onDeleteConfirmed()
+                }) { Text("Delete") }
+            },
+            dismissButton = { TextButton(onClick = { showDeleteDialog = false }) { Text("Cancel") } },
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -103,6 +139,9 @@ fun PlantDetailContent(
                 actions = {
                     if (uiState.details != null) {
                         IconButton(onClick = onEdit) { Icon(Icons.Filled.Edit, contentDescription = "Edit plant") }
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(Icons.Filled.Delete, contentDescription = "Delete plant")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
@@ -112,7 +151,7 @@ fun PlantDetailContent(
         val modifier = Modifier.padding(padding)
         val details = uiState.details
         when {
-            uiState.isLoading -> LoadingState(modifier)
+            uiState.isLoading || isDeleting -> LoadingState(modifier)
             uiState.error != null -> EmptyState("Something went wrong", uiState.error, modifier)
             details == null -> EmptyState("Plant not found", "It may have been deleted.", modifier, "Go back", onBack)
             else -> LazyColumn(

@@ -8,8 +8,10 @@ import com.example.plantcarecompanion.data.local.CareLog
 import com.example.plantcarecompanion.data.local.CareType
 import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.navigation.Screen
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -47,6 +49,20 @@ class PlantDetailViewModel(
     /** Quick log buttons for feeding and repotting. */
     fun onAddLog(type: CareType) {
         viewModelScope.launch { repository.addLog(CareLog(plantId = plantId, type = type)) }
+    }
+
+    private val _deleted = MutableStateFlow<PlantWithDetails?>(null)
+
+    /** Set after the plant is deleted. The screen then leaves and offers Undo with this copy. */
+    val deleted: StateFlow<PlantWithDetails?> = _deleted.asStateFlow()
+
+    /** Called after the user confirms in the dialog. Keeps a full copy for Undo first. */
+    fun onDeleteConfirmed() {
+        val details = uiState.value.details ?: return
+        viewModelScope.launch {
+            repository.deletePlant(details.plant)
+            _deleted.value = details
+        }
     }
 
     fun onDeleteLog(log: CareLog) {

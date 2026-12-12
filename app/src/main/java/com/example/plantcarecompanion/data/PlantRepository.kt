@@ -42,6 +42,16 @@ class PlantRepository(
     suspend fun deletePlant(plant: Plant) = plantDao.delete(plant)
 
     /**
+     * Undo for a delete: puts the plant back with the same id, then its logs and
+     * photo rows, which CASCADE removed with it.
+     */
+    suspend fun restorePlant(details: PlantWithDetails) {
+        plantDao.insert(details.plant)
+        details.logs.forEach { careLogDao.insert(it) }
+        details.photos.forEach { photoDao.insert(it) }
+    }
+
+    /**
      * Marks a plant as watered on [date]: updates its last-watered date and
      * adds a WATER entry to its care history.
      */

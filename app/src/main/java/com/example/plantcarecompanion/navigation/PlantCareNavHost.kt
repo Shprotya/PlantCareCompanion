@@ -8,6 +8,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.ui.screens.CameraScreen
 import com.example.plantcarecompanion.ui.screens.EditPlantScreen
 import com.example.plantcarecompanion.ui.screens.HomeScreen
@@ -21,11 +22,13 @@ import com.example.plantcarecompanion.ui.screens.SettingsScreen
  *
  * @param showFab whether screens should show their own "Add plant" button.
  * It's false in landscape, where the button sits at the top of the navigation rail.
+ * @param onPlantDeleted shows the Undo snackbar after a plant is deleted.
  */
 @Composable
 fun PlantCareNavHost(
     navController: NavHostController,
     showFab: Boolean,
+    onPlantDeleted: (PlantWithDetails) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val plantIdArg = navArgument(Screen.ARG_PLANT_ID) { type = NavType.LongType }
@@ -61,6 +64,10 @@ fun PlantCareNavHost(
                 onEdit = { id -> navController.navigate(Screen.EditPlant.createRoute(id)) },
                 onAddPhoto = { id -> navController.navigate(Screen.Camera.createRoute(id)) },
                 onMeasureLight = { id -> navController.navigate(Screen.LightMeter.createRoute(id)) },
+                onDeleted = { details ->
+                    navController.popBackStack()
+                    onPlantDeleted(details)
+                },
             )
         }
 

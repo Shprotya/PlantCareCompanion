@@ -17,6 +17,7 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { HomeViewModel(repository()) }
         initializer { PlantListViewModel(repository()) }
+        initializer { UndoDeleteViewModel(repository()) }
         initializer { PlantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { EditPlantViewModel(createSavedStateHandle(), repository()) }
     }

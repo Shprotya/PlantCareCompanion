@@ -25,6 +25,20 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.plantcarecompanion.data.local.PlantWithDetails
+import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
+import com.example.plantcarecompanion.viewmodel.UndoDeleteViewModel
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
@@ -55,32 +69,57 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
     val currentDestination = backStackEntry?.destination
     val showNavigation = TopLevelDestination.entries.any { currentDestination.isOn(it) }
 
+    // The Undo snackbar for deletes lives here, so it outlasts the Plant detail screen.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val undoViewModel: UndoDeleteViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val onPlantDeleted: (PlantWithDetails) -> Unit = { details ->
+        scope.launch {
+            val result = snackbarHostState.showSnackbar(
+                message = "${details.plant.name} deleted",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Long,
+            )
+            if (result == SnackbarResult.ActionPerformed) undoViewModel.restore(details)
+        }
+    }
+
     if (isLandscape) {
-        Row(Modifier.fillMaxSize()) {
-            if (showNavigation) {
-                PlantCareNavigationRail(
-                    currentDestination = currentDestination,
-                    onNavigate = { navController.navigateToTopLevel(it) },
-                    onAddPlant = { navController.navigate(Screen.EditPlant.createRoute()) },
+        Box(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize()) {
+                if (showNavigation) {
+                    PlantCareNavigationRail(
+                        currentDestination = currentDestination,
+                        onNavigate = { navController.navigateToTopLevel(it) },
+                        onAddPlant = { navController.navigate(Screen.EditPlant.createRoute()) },
+                    )
+                }
+                PlantCareNavHost(
+                    navController = navController,
+                    showFab = false,
+                    onPlantDeleted = onPlantDeleted,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            // The rail already handles the left-hand system inset.
+                            if (showNavigation) {
+                                Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                            } else {
+                                Modifier
+                            },
+                        ),
                 )
             }
-            PlantCareNavHost(
-                navController = navController,
-                showFab = false,
-                modifier = Modifier
-                    .weight(1f)
-                    .then(
-                        // The rail already handles the left-hand system inset.
-                        if (showNavigation) {
-                            Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                        } else {
-                            Modifier
-                        },
-                    ),
+            SnackbarHost(
+                snackbarHostState,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
             )
         }
     } else {
         Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
             // Each screen's own Scaffold handles the status bar; this one only adds the bottom bar.
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             bottomBar = {
@@ -95,6 +134,7 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
             PlantCareNavHost(
                 navController = navController,
                 showFab = true,
+                onPlantDeleted = onPlantDeleted,
                 modifier = Modifier
                     .padding(innerPadding)
                     .consumeWindowInsets(innerPadding),
