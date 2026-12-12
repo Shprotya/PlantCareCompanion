@@ -6,6 +6,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.plantcarecompanion.PlantCareApplication
+import com.example.plantcarecompanion.data.AppContainer
 import com.example.plantcarecompanion.data.PlantRepository
 
 /**
@@ -20,9 +21,12 @@ object AppViewModelProvider {
         initializer { UndoDeleteViewModel(repository()) }
         initializer { PlantDetailViewModel(createSavedStateHandle(), repository()) }
         initializer { CameraViewModel(createSavedStateHandle(), repository()) }
+        initializer { LightMeterViewModel(createSavedStateHandle(), repository(), container().lightSensor) }
         initializer { EditPlantViewModel(createSavedStateHandle(), repository()) }
     }
 }
 
-private fun CreationExtras.repository(): PlantRepository =
-    (this[APPLICATION_KEY] as PlantCareApplication).container.plantRepository
+private fun CreationExtras.container(): AppContainer =
+    (this[APPLICATION_KEY] as PlantCareApplication).container
+
+private fun CreationExtras.repository(): PlantRepository = container().plantRepository

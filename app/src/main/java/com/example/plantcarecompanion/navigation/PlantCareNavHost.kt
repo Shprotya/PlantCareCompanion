@@ -100,11 +100,8 @@ fun PlantCareNavHost(
             CameraScreen(onBack = goBack)
         }
 
-        composable(Screen.LightMeter.route, arguments = listOf(plantIdArg)) { entry ->
-            LightMeterScreen(
-                plantId = entry.arguments?.getLong(Screen.ARG_PLANT_ID) ?: Screen.NO_PLANT_ID,
-                onBack = goBack,
-            )
+        composable(Screen.LightMeter.route, arguments = listOf(plantIdArg)) {
+            LightMeterScreen(onBack = goBack)
         }
     }
 }

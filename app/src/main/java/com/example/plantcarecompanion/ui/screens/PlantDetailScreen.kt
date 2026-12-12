@@ -78,6 +78,7 @@ import com.example.plantcarecompanion.ui.components.label
 import com.example.plantcarecompanion.ui.components.relative
 import com.example.plantcarecompanion.ui.components.waterStatus
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
+import com.example.plantcarecompanion.viewmodel.formatLux
 import com.example.plantcarecompanion.viewmodel.PlantDetailUiState
 import com.example.plantcarecompanion.viewmodel.PlantDetailViewModel
 
@@ -368,12 +369,12 @@ private fun InfoTiles(details: PlantWithDetails) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         InfoTile("Room", plant.location.ifBlank { "Not set" }, Modifier.weight(1f))
         InfoTile("Water", "Every ${plant.waterEveryDays} days", Modifier.weight(1f))
-        InfoTile("Light", plant.lightNeed.label(), Modifier.weight(1f))
+        InfoTile("Light", plant.lightNeed.label(), Modifier.weight(1f), detail = plant.measuredLux?.formatLux())
     }
 }
 
 @Composable
-private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier) {
+private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier, detail: String? = null) {
     Card(
         modifier = modifier,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -381,6 +382,10 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
         Column(Modifier.padding(12.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(value, style = MaterialTheme.typography.titleSmall)
+            // e.g. the last saved light reading
+            detail?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
