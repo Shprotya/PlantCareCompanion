@@ -44,6 +44,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.plantcarecompanion.navigation.PlantCareNavHost
+import com.example.plantcarecompanion.ui.components.RequestNotificationPermission
 import com.example.plantcarecompanion.navigation.Screen
 import com.example.plantcarecompanion.navigation.TopLevelDestination
 import com.example.plantcarecompanion.navigation.navigateToTopLevel
@@ -61,6 +62,7 @@ import com.example.plantcarecompanion.navigation.navigateToTopLevel
  */
 @Composable
 fun PlantCareApp(navController: NavHostController = rememberNavController()) {
+    RequestNotificationPermission()
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
