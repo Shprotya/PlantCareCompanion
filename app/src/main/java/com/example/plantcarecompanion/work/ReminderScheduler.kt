@@ -21,16 +21,21 @@ class ReminderScheduler(context: Context) {
     private val workManager = WorkManager.getInstance(context)
 
     /**
-     * The daily check. Unique work with UPDATE, so calling this on every app start
-     * keeps one schedule instead of adding a new one each time.
+     * The daily check. Unique work, so calling this on every app start keeps one
+     * schedule instead of adding a new one each time.
      * The first run is at the next [REMINDER_TIME]; after that, once a day.
+     *
+     * KEEP, not UPDATE: UPDATE keeps the first enqueue time but swaps in the new
+     * initial delay, so each app start before the first run moved the reminder
+     * earlier (09:00 became 08:58, then earlier). When the reminder time becomes a
+     * setting (Phase 9), changing it should re-schedule with CANCEL_AND_REENQUEUE.
      */
     fun scheduleDaily() {
         val request = PeriodicWorkRequestBuilder<WateringReminderWorker>(1, TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
             .setInitialDelay(delayUntilNext(REMINDER_TIME).toMillis(), TimeUnit.MILLISECONDS)
             .build()
-        workManager.enqueueUniquePeriodicWork(DAILY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+        workManager.enqueueUniquePeriodicWork(DAILY_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
     /** For the demo: the same worker once, straight away. */
