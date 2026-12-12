@@ -5,9 +5,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+
+/** The app's colour theme: follow the phone, or always light or dark. */
+enum class ThemeChoice(val label: String) { SYSTEM("System"), LIGHT("Light"), DARK("Dark") }
 
 /** One DataStore file for the whole app, created on first use. */
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -26,7 +30,18 @@ class UserPreferencesRepository(private val context: Context) {
         context.settingsDataStore.edit { it[SHAKE_TO_WATER] = enabled }
     }
 
+    /** Light, dark, or the same as the phone (default). Stored as the enum's name. */
+    val themeChoice: Flow<ThemeChoice> =
+        context.settingsDataStore.data.map { prefs ->
+            ThemeChoice.entries.firstOrNull { it.name == prefs[THEME] } ?: ThemeChoice.SYSTEM
+        }
+
+    suspend fun setThemeChoice(choice: ThemeChoice) {
+        context.settingsDataStore.edit { it[THEME] = choice.name }
+    }
+
     private companion object {
         val SHAKE_TO_WATER = booleanPreferencesKey("shake_to_water")
+        val THEME = stringPreferencesKey("theme")
     }
 }

@@ -3,6 +3,7 @@ package com.example.plantcarecompanion.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
+import com.example.plantcarecompanion.data.ThemeChoice
 import com.example.plantcarecompanion.data.UserPreferencesRepository
 import com.example.plantcarecompanion.work.ReminderScheduler
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,6 +23,7 @@ data class SettingsUiState(
     val nextDailyCheckAt: Long? = null,
     /** The last "Run check now": ENQUEUED, RUNNING, then SUCCEEDED. null if never run. */
     val runNowState: WorkInfo.State? = null,
+    val themeChoice: ThemeChoice = ThemeChoice.SYSTEM,
 )
 
 class SettingsViewModel(
@@ -35,7 +37,8 @@ class SettingsViewModel(
             preferences.shakeToWater,
             reminderScheduler.dailyState,
             reminderScheduler.runNowState,
-        ) { shake, daily, runNow ->
+            preferences.themeChoice,
+        ) { shake, daily, runNow, theme ->
             SettingsUiState(
                 isLoading = false,
                 shakeToWater = shake,
@@ -43,11 +46,16 @@ class SettingsViewModel(
                 dailyCheckState = daily?.state,
                 nextDailyCheckAt = daily?.nextScheduleTimeMillis?.takeIf { it != Long.MAX_VALUE },
                 runNowState = runNow?.state,
+                themeChoice = theme,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState(shakeAvailable = shakeAvailable))
 
     fun onShakeToWaterChange(enabled: Boolean) {
         viewModelScope.launch { preferences.setShakeToWater(enabled) }
+    }
+
+    fun onThemeChoiceChange(choice: ThemeChoice) {
+        viewModelScope.launch { preferences.setThemeChoice(choice) }
     }
 
     /** Demo button: runs the watering check once, now. */

@@ -14,6 +14,11 @@ import com.example.plantcarecompanion.work.ReminderScheduler
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import com.example.plantcarecompanion.data.ThemeChoice
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -49,19 +54,24 @@ fun SettingsScreen(
         uiState = uiState,
         onShakeToWaterChange = viewModel::onShakeToWaterChange,
         onRunCheckNow = viewModel::onRunCheckNow,
+        onThemeChoiceChange = viewModel::onThemeChoiceChange,
     )
 }
 
-/** Settings. Phase 9 adds the theme and daily reminder settings here. */
+/** Settings: theme, the daily watering check, and shake to water. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsContent(
     uiState: SettingsUiState,
     onShakeToWaterChange: (Boolean) -> Unit,
     onRunCheckNow: () -> Unit,
+    onThemeChoiceChange: (ThemeChoice) -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+            SectionTitle("Appearance")
+            ThemeSection(uiState.themeChoice, onThemeChoiceChange)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle("Reminders")
             RemindersSection(uiState, onRunCheckNow)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
@@ -150,3 +160,23 @@ private fun RemindersSection(uiState: SettingsUiState, onRunCheckNow: () -> Unit
 /** WorkInfo.State as plain words: Enqueued, Running, Succeeded... */
 private fun WorkInfo.State.label(): String =
     name.lowercase().replaceFirstChar { it.uppercase() }
+
+/** System / Light / Dark. Saved with DataStore and applied by MainActivity straight away. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ThemeSection(choice: ThemeChoice, onChange: (ThemeChoice) -> Unit) {
+    ListItem(
+        headlineContent = { Text("Theme") },
+        supportingContent = { Text("System follows your phone's dark mode setting.") },
+        leadingContent = { Icon(Icons.Outlined.Palette, contentDescription = null) },
+    )
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+        ThemeChoice.entries.forEachIndexed { index, option ->
+            SegmentedButton(
+                selected = option == choice,
+                onClick = { onChange(option) },
+                shape = SegmentedButtonDefaults.itemShape(index, ThemeChoice.entries.size),
+            ) { Text(option.label) }
+        }
+    }
+}
