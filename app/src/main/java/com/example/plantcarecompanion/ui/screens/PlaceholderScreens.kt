@@ -1,19 +1,12 @@
 package com.example.plantcarecompanion.ui.screens
 
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import com.example.plantcarecompanion.ui.components.PlaceholderScaffold
 
 /*
- * Phase 3 placeholder screens. Each one is a Material 3 Scaffold with its title,
- * so every route can be reached. The buttons stand in for the real list items and
- * actions until Phase 5, when Room data replaces them.
+ * Screens that are still placeholders: Settings (Phase 9, DataStore),
+ * Camera (Phase 6) and Light meter (Phase 7).
  */
-
-/** Sample ID used by the placeholder buttons until real plants exist (Phase 4). */
-private const val SAMPLE_PLANT_ID = 1L
 
 @Composable
 fun SettingsScreen() {
@@ -21,25 +14,6 @@ fun SettingsScreen() {
         title = "Settings",
         description = "Theme, daily reminder time, and watering notifications on or off.",
     )
-}
-
-@Composable
-fun PlantDetailScreen(
-    plantId: Long,
-    onBack: () -> Unit,
-    onEdit: () -> Unit,
-    onAddPhoto: () -> Unit,
-    onMeasureLight: () -> Unit,
-) {
-    PlaceholderScaffold(
-        title = "Plant detail",
-        description = "Plant #$plantId: info, care history and photo timeline.",
-        onBack = onBack,
-    ) {
-        Button(onClick = onEdit) { Text("Edit plant") }
-        OutlinedButton(onClick = onAddPhoto) { Text("Add photo") }
-        OutlinedButton(onClick = onMeasureLight) { Text("Measure light") }
-    }
 }
 
 @Composable

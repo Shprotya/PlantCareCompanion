@@ -55,14 +55,12 @@ fun PlantCareNavHost(
             SettingsScreen()
         }
 
-        composable(Screen.PlantDetail.route, arguments = listOf(plantIdArg)) { entry ->
-            val plantId = entry.arguments?.getLong(Screen.ARG_PLANT_ID) ?: Screen.NO_PLANT_ID
+        composable(Screen.PlantDetail.route, arguments = listOf(plantIdArg)) {
             PlantDetailScreen(
-                plantId = plantId,
                 onBack = goBack,
-                onEdit = { navController.navigate(Screen.EditPlant.createRoute(plantId)) },
-                onAddPhoto = { navController.navigate(Screen.Camera.createRoute(plantId)) },
-                onMeasureLight = { navController.navigate(Screen.LightMeter.createRoute(plantId)) },
+                onEdit = { id -> navController.navigate(Screen.EditPlant.createRoute(id)) },
+                onAddPhoto = { id -> navController.navigate(Screen.Camera.createRoute(id)) },
+                onMeasureLight = { id -> navController.navigate(Screen.LightMeter.createRoute(id)) },
             )
         }
 
