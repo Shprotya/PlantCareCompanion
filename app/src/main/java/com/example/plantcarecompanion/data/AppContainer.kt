@@ -3,6 +3,7 @@ package com.example.plantcarecompanion.data
 import android.content.Context
 import com.example.plantcarecompanion.data.local.PlantDatabase
 import com.example.plantcarecompanion.sensors.LightSensorManager
+import com.example.plantcarecompanion.sensors.ShakeDetector
 
 /**
  * A simple manual dependency container. It's created once in [PlantCareApplication]
@@ -16,4 +17,6 @@ class AppContainer(private val context: Context) {
     }
 
     val lightSensor: LightSensorManager by lazy { LightSensorManager(context) }
+
+    val shakeDetector: ShakeDetector by lazy { ShakeDetector(context) }
 }
