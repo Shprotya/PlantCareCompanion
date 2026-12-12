@@ -25,15 +25,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
@@ -84,60 +81,50 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
         }
     }
 
-    if (isLandscape) {
-        Box(Modifier.fillMaxSize()) {
-            Row(Modifier.fillMaxSize()) {
-                if (showNavigation) {
-                    PlantCareNavigationRail(
-                        currentDestination = currentDestination,
-                        onNavigate = { navController.navigateToTopLevel(it) },
-                        onAddPlant = { navController.navigate(Screen.EditPlant.createRoute()) },
-                    )
-                }
-                PlantCareNavHost(
-                    navController = navController,
-                    showFab = false,
-                    onPlantDeleted = onPlantDeleted,
-                    modifier = Modifier
-                        .weight(1f)
-                        .then(
-                            // The rail already handles the left-hand system inset.
-                            if (showNavigation) {
-                                Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
-                            } else {
-                                Modifier
-                            },
-                        ),
+    // One layout for both orientations, so the NavHost is always called from the same
+    // place. If it moved between two different parents, Compose would treat it as new
+    // on every rotation and the screens' rememberSaveable state would be lost.
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // Each screen's own Scaffold handles the status bar; this one only adds the bar or rail.
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (!isLandscape && showNavigation) {
+                PlantCareNavigationBar(
+                    currentDestination = currentDestination,
+                    onNavigate = { navController.navigateToTopLevel(it) },
                 )
             }
-            SnackbarHost(
-                snackbarHostState,
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing),
-            )
-        }
-    } else {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-            // Each screen's own Scaffold handles the status bar; this one only adds the bottom bar.
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            bottomBar = {
-                if (showNavigation) {
-                    PlantCareNavigationBar(
-                        currentDestination = currentDestination,
-                        onNavigate = { navController.navigateToTopLevel(it) },
-                    )
-                }
-            },
-        ) { innerPadding ->
+        },
+    ) { innerPadding ->
+        Row(
+            Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding),
+        ) {
+            if (isLandscape && showNavigation) {
+                PlantCareNavigationRail(
+                    currentDestination = currentDestination,
+                    onNavigate = { navController.navigateToTopLevel(it) },
+                    onAddPlant = { navController.navigate(Screen.EditPlant.createRoute()) },
+                )
+            }
             PlantCareNavHost(
                 navController = navController,
-                showFab = true,
+                // In landscape the "Add plant" button sits at the top of the rail instead.
+                showFab = !isLandscape,
                 onPlantDeleted = onPlantDeleted,
                 modifier = Modifier
-                    .padding(innerPadding)
-                    .consumeWindowInsets(innerPadding),
+                    .weight(1f)
+                    .then(
+                        // The rail already handles the left-hand system inset.
+                        if (isLandscape && showNavigation) {
+                            Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                        } else {
+                            Modifier
+                        },
+                    ),
             )
         }
     }
