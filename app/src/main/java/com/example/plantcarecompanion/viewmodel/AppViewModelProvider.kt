@@ -29,7 +29,13 @@ object AppViewModelProvider {
         }
         initializer { CameraViewModel(createSavedStateHandle(), repository()) }
         initializer { LightMeterViewModel(createSavedStateHandle(), repository(), container().lightSensor) }
-        initializer { SettingsViewModel(container().userPreferences, container().shakeDetector.isAvailable) }
+        initializer {
+            SettingsViewModel(
+                container().userPreferences,
+                container().reminderScheduler,
+                container().shakeDetector.isAvailable,
+            )
+        }
         initializer { EditPlantViewModel(createSavedStateHandle(), repository()) }
     }
 }

@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.workDataOf
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.Duration
@@ -27,14 +28,16 @@ class ReminderScheduler(context: Context) {
     fun scheduleDaily() {
         val request = PeriodicWorkRequestBuilder<WateringReminderWorker>(1, TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
-            .setInitialDelay(delayUntilNext(REMINDER_TIME).toMinutes(), TimeUnit.MINUTES)
+            .setInitialDelay(delayUntilNext(REMINDER_TIME).toMillis(), TimeUnit.MILLISECONDS)
             .build()
         workManager.enqueueUniquePeriodicWork(DAILY_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     /** For the demo: the same worker once, straight away. */
     fun runNow() {
-        val request = OneTimeWorkRequestBuilder<WateringReminderWorker>().build()
+        val request = OneTimeWorkRequestBuilder<WateringReminderWorker>()
+            .setInputData(workDataOf(WateringReminderWorker.KEY_DEMO_DELAY_MS to 3_000L))
+            .build()
         workManager.enqueueUniqueWork(RUN_NOW_WORK, ExistingWorkPolicy.REPLACE, request)
     }
 

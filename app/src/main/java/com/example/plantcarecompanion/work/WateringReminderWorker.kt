@@ -13,6 +13,7 @@ import com.example.plantcarecompanion.MainActivity
 import com.example.plantcarecompanion.PlantCareApplication
 import com.example.plantcarecompanion.R
 import com.example.plantcarecompanion.data.local.Plant
+import kotlinx.coroutines.delay
 
 /**
  * The daily watering check. WorkManager runs it in the background, even if the app
@@ -25,6 +26,9 @@ class WateringReminderWorker(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result = try {
+        // Only the "Run check now" button sets this: a short pause so the demo can
+        // show the Running state on screen. The daily check doesn't wait.
+        delay(inputData.getLong(KEY_DEMO_DELAY_MS, 0L))
         val repository = (applicationContext as PlantCareApplication).container.plantRepository
         val due = repository.getPlantsDueForWaterOnce()
         Log.d(TAG, "Watering check: ${due.size} plant(s) due")
@@ -72,5 +76,6 @@ class WateringReminderWorker(
 
     companion object {
         private const val TAG = "WateringReminderWorker"
+        const val KEY_DEMO_DELAY_MS = "demo_delay_ms"
     }
 }

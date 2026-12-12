@@ -1,5 +1,19 @@
 package com.example.plantcarecompanion.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.WorkInfo
+import com.example.plantcarecompanion.work.ReminderScheduler
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -31,21 +45,27 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsContent(uiState = uiState, onShakeToWaterChange = viewModel::onShakeToWaterChange)
+    SettingsContent(
+        uiState = uiState,
+        onShakeToWaterChange = viewModel::onShakeToWaterChange,
+        onRunCheckNow = viewModel::onRunCheckNow,
+    )
 }
 
 /** Settings. Phase 9 adds the theme and daily reminder settings here. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsContent(uiState: SettingsUiState, onShakeToWaterChange: (Boolean) -> Unit) {
+fun SettingsContent(
+    uiState: SettingsUiState,
+    onShakeToWaterChange: (Boolean) -> Unit,
+    onRunCheckNow: () -> Unit,
+) {
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            Text(
-                "Sensors",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
-            )
+            SectionTitle("Reminders")
+            RemindersSection(uiState, onRunCheckNow)
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            SectionTitle("Sensors")
             val enabled = uiState.shakeAvailable && !uiState.isLoading
             ListItem(
                 headlineContent = { Text("Shake to water") },
@@ -71,3 +91,62 @@ fun SettingsContent(uiState: SettingsUiState, onShakeToWaterChange: (Boolean) ->
         }
     }
 }
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+    )
+}
+
+/** The daily check's schedule, a "Run check now" button, and the worker's live state. */
+@Composable
+private fun RemindersSection(uiState: SettingsUiState, onRunCheckNow: () -> Unit) {
+    val context = LocalContext.current
+    val time = ReminderScheduler.REMINDER_TIME.format(DateTimeFormatter.ofPattern("HH:mm"))
+    ListItem(
+        headlineContent = { Text("Daily watering check") },
+        supportingContent = {
+            val next = uiState.nextDailyCheckAt?.let {
+                Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault())
+                    .format(DateTimeFormatter.ofPattern("d MMM, HH:mm"))
+            }
+            Text(
+                buildString {
+                    append("Every day at $time: a notification if any plant needs water.")
+                    uiState.dailyCheckState?.let { append("\nState: ${it.label()}") }
+                    next?.let { append(" · next run $it") }
+                },
+            )
+        },
+        leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
+    )
+    if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
+        Text(
+            "Notifications are turned off for this app, so the reminder can't be shown. " +
+                "You can turn them on in the phone's settings.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        )
+    }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        val running = uiState.runNowState == WorkInfo.State.ENQUEUED || uiState.runNowState == WorkInfo.State.RUNNING
+        OutlinedButton(onClick = onRunCheckNow, enabled = !running) { Text("Run check now") }
+        Text(
+            uiState.runNowState?.let { "Last check: ${it.label()}" } ?: "Not run yet",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/** WorkInfo.State as plain words: Enqueued, Running, Succeeded... */
+private fun WorkInfo.State.label(): String =
+    name.lowercase().replaceFirstChar { it.uppercase() }
