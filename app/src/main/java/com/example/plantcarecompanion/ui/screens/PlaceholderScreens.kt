@@ -42,22 +42,6 @@ fun PlantDetailScreen(
     }
 }
 
-/** @param plantId null when adding a new plant. */
-@Composable
-fun EditPlantScreen(plantId: Long?, onBack: () -> Unit) {
-    PlaceholderScaffold(
-        title = if (plantId == null) "Add plant" else "Edit plant",
-        description = if (plantId == null) {
-            "Form for a new plant, with validation."
-        } else {
-            "Form for editing plant #$plantId."
-        },
-        onBack = onBack,
-    ) {
-        OutlinedButton(onClick = onBack) { Text("Cancel") }
-    }
-}
-
 @Composable
 fun CameraScreen(plantId: Long, onBack: () -> Unit) {
     PlaceholderScaffold(

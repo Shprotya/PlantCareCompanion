@@ -74,11 +74,20 @@ fun PlantCareNavHost(
                     defaultValue = Screen.NO_PLANT_ID
                 },
             ),
-        ) { entry ->
-            val plantId = entry.arguments?.getLong(Screen.ARG_PLANT_ID) ?: Screen.NO_PLANT_ID
+        ) {
+            // The ViewModel reads plantId itself, from SavedStateHandle.
             EditPlantScreen(
-                plantId = plantId.takeIf { it != Screen.NO_PLANT_ID },
                 onBack = goBack,
+                onSaved = { plantId, wasNew ->
+                    if (wasNew) {
+                        // A new plant: replace the form with its detail screen, so Back goes to where Add was pressed.
+                        navController.navigate(Screen.PlantDetail.createRoute(plantId)) {
+                            popUpTo(Screen.EditPlant.route) { inclusive = true }
+                        }
+                    } else {
+                        navController.popBackStack()
+                    }
+                },
             )
         }
 
