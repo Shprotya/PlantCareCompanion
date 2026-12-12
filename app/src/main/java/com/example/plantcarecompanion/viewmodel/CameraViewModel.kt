@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** What the camera screen shows: capture in progress, saved, or an error. */
 data class CameraUiState(
     val isCapturing: Boolean = false,
     /** True once the photo row is in Room; the screen then goes back. */
@@ -20,6 +21,7 @@ data class CameraUiState(
     val error: String? = null,
 )
 
+/** Takes the photo result from CameraScreen and saves its row in Room for the plant in the route. */
 class CameraViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: PlantRepository,
@@ -30,6 +32,7 @@ class CameraViewModel(
     private val _uiState = MutableStateFlow(CameraUiState())
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
+    /** The shutter was pressed: disables it until the photo is saved or fails. */
     fun onCaptureStarted() = _uiState.update { it.copy(isCapturing = true, error = null) }
 
     /** CameraX has written the file: remember it in Room for this plant. */

@@ -129,6 +129,7 @@ fun CameraScreen(
     }
 }
 
+/** The preview with the shutter and switch-camera buttons, at the bottom in portrait and at the side in landscape. */
 @Composable
 private fun CameraContent(
     isLandscape: Boolean,

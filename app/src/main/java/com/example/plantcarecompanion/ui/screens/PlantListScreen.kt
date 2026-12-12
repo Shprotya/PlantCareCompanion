@@ -60,6 +60,7 @@ fun PlantListScreen(
     )
 }
 
+/** The Plants screen without its ViewModel: search, room chips and the list (a grid in landscape). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlantListContent(
@@ -110,6 +111,7 @@ fun PlantListContent(
     }
 }
 
+/** The search field and the room filter chips. */
 @Composable
 private fun SearchAndFilters(
     uiState: PlantListUiState,
@@ -154,6 +156,7 @@ private fun SearchAndFilters(
     }
 }
 
+/** One plant in the list: photo, name, species and watering status. */
 @Composable
 private fun PlantRow(plant: Plant, photoPath: String?, onClick: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {

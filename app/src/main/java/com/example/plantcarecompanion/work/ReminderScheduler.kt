@@ -60,6 +60,7 @@ class ReminderScheduler(context: Context) {
     val runNowState: Flow<WorkInfo?> =
         workManager.getWorkInfosForUniqueWorkFlow(RUN_NOW_WORK).map { it.firstOrNull() }
 
+    /** Time from now until the next [time]: later today, or tomorrow if it has passed. */
     private fun delayUntilNext(time: LocalTime): Duration {
         val now = LocalDateTime.now()
         var next = now.toLocalDate().atTime(time)

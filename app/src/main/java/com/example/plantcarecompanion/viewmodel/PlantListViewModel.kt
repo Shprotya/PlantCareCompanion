@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
+/** What the Plants screen shows: the filtered list plus the search text and room chips. */
 data class PlantListUiState(
     val isLoading: Boolean = true,
     val plants: List<Plant> = emptyList(),
@@ -28,6 +29,7 @@ data class PlantListUiState(
     val noMatches get() = !isLoading && error == null && totalPlants > 0 && plants.isEmpty()
 }
 
+/** Plants screen: filters the full list by the search text and the chosen room. */
 class PlantListViewModel(repository: PlantRepository) : ViewModel() {
 
     // Search text and room filter live here, so they survive rotation.
@@ -54,6 +56,7 @@ class PlantListViewModel(repository: PlantRepository) : ViewModel() {
             .catch { emit(PlantListUiState(isLoading = false, error = "Couldn't load your plants.")) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlantListUiState())
 
+    /** Search runs as the user types, on name and species. */
     fun onQueryChange(text: String) {
         query.value = text
     }

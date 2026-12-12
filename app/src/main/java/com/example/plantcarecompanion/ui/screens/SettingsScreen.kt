@@ -55,6 +55,7 @@ import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.SettingsUiState
 import com.example.plantcarecompanion.viewmodel.SettingsViewModel
 
+/** Settings: connects [SettingsViewModel] to the screen content. */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -114,6 +115,7 @@ fun SettingsContent(
     }
 }
 
+/** A small coloured heading above each group of settings. */
 @Composable
 private fun SectionTitle(text: String) {
     Text(

@@ -9,6 +9,7 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
+/** Room queries for plants. Reads return Flows, so screens update by themselves when the table changes. */
 @Dao
 interface PlantDao {
 
@@ -22,6 +23,7 @@ interface PlantDao {
     @Delete
     suspend fun delete(plant: Plant)
 
+    /** Every plant, A–Z ignoring case. */
     @Query("SELECT * FROM plants ORDER BY name COLLATE NOCASE")
     fun getAll(): Flow<List<Plant>>
 

@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
+/** What the light meter shows: the plant, the live reading, and whether there is a sensor at all. */
 data class LightMeterUiState(
     val isLoading: Boolean = true,
     val plant: Plant? = null,

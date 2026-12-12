@@ -153,6 +153,7 @@ fun PlantDetailScreen(
     )
 }
 
+/** The detail screen without its ViewModel: one list in portrait, two panes in landscape. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlantDetailContent(
@@ -428,6 +429,7 @@ private val PHOTO_DATE = DateTimeFormatter.ofPattern("d MMM yyyy")
 
 private fun Instant.dateLabel(): String = atZone(ZoneId.systemDefault()).format(PHOTO_DATE)
 
+/** Room, watering interval and light need, side by side. */
 @Composable
 private fun InfoTiles(details: PlantWithDetails) {
     val plant = details.plant
@@ -455,6 +457,7 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
     }
 }
 
+/** When the plant needs water next, with the Watered button and the shake hint. */
 @Composable
 private fun WaterCard(
     status: String,
@@ -490,6 +493,7 @@ private fun WaterCard(
     }
 }
 
+/** One care history entry, with a delete button. */
 @Composable
 private fun CareLogRow(log: CareLog, onDelete: () -> Unit) {
     val title = when (log.type) {

@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
+/** What the detail screen shows: the plant with its care history and photos. */
 data class PlantDetailUiState(
     val isLoading: Boolean = true,
     val details: PlantWithDetails? = null,
@@ -37,6 +38,7 @@ data class ShakeWatering(val previousLastWatered: LocalDate?, val log: CareLog)
 /** Snackbar text after a shake, with Undo when something was logged. */
 data class ShakeMessage(val text: String, val undo: ShakeWatering? = null)
 
+/** Plant detail: watering, care logs, photos, delete, and shake to water. The plant id comes from the route. */
 class PlantDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: PlantRepository,
@@ -91,11 +93,13 @@ class PlantDetailViewModel(
         }
     }
 
+    /** Undo in the Snackbar: puts the old last-watered date back and removes the log. */
     fun onUndoShake(watering: ShakeWatering) {
         val plant = uiState.value.details?.plant ?: return
         viewModelScope.launch { repository.undoWatered(plant, watering.previousLastWatered, watering.log) }
     }
 
+    /** Called once the Snackbar has been shown, so it isn't shown again after a rotation. */
     fun onShakeMessageShown() {
         _shakeMessage.value = null
     }

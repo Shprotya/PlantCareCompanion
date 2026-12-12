@@ -31,9 +31,11 @@ class PlantRepository(
 
     fun getPlantWithDetails(id: Long): Flow<PlantWithDetails?> = plantDao.getWithDetails(id)
 
+    /** Plants that need water on [today], kept up to date (for the Home screen). */
     fun getPlantsDueForWater(today: LocalDate = LocalDate.now()): Flow<List<Plant>> =
         plantDao.getDueForWater(today)
 
+    /** The same list read once, for the background worker. */
     suspend fun getPlantsDueForWaterOnce(today: LocalDate = LocalDate.now()): List<Plant> =
         plantDao.getDueForWaterOnce(today)
 

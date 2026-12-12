@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit
 
 /** Small text helpers shared by the plant screens. */
 
+/** The light need as shown to the user. */
 fun LightNeed.label(): String = when (this) {
     LightNeed.LOW -> "Low"
     LightNeed.MEDIUM -> "Medium"

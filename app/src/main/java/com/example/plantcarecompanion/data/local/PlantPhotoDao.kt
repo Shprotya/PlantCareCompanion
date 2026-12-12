@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Room queries for photo rows. The image files themselves are in the app's private storage (see PhotoStorage). */
 @Dao
 interface PlantPhotoDao {
 

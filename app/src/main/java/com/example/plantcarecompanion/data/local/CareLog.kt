@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import java.time.LocalDate
 
+/** The kinds of care that can be logged on a plant's history. */
 enum class CareType { WATER, FEED, REPOT }
 
 /** One care action for a plant. Deleted automatically when its plant is deleted. */

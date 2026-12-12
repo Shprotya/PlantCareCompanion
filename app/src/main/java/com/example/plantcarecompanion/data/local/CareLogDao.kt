@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Room queries for care history entries (watered, fed, repotted). */
 @Dao
 interface CareLogDao {
 

@@ -134,6 +134,7 @@ fun HomeContent(
     }
 }
 
+/** One due plant with its photo, room, status and a Watered button. */
 @Composable
 private fun DuePlantCard(plant: Plant, photoPath: String?, onClick: () -> Unit, onWatered: () -> Unit) {
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {

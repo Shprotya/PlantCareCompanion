@@ -59,6 +59,7 @@ import com.example.plantcarecompanion.viewmodel.LightMeterUiState
 import com.example.plantcarecompanion.viewmodel.LightMeterViewModel
 import com.example.plantcarecompanion.viewmodel.formatLux
 
+/** Light meter for one plant: connects the ViewModel to [LightMeterContent]. */
 @Composable
 fun LightMeterScreen(
     onBack: () -> Unit,
@@ -83,6 +84,7 @@ fun LightMeterScreen(
     )
 }
 
+/** The live lux reading, its band, the verdict and Save reading. Shows a message instead on devices with no light sensor. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LightMeterContent(
@@ -222,6 +224,7 @@ private fun ReadingDetails(plant: Plant, lux: Float?, onSaveReading: () -> Unit)
     }
 }
 
+/** Says whether the reading suits this plant, and what range it wants. */
 @Composable
 private fun VerdictCard(plant: Plant, lux: Float) {
     val verdict = LightLevels.verdict(lux, plant.lightNeed)
@@ -246,6 +249,7 @@ private fun VerdictCard(plant: Plant, lux: Float) {
     }
 }
 
+/** Preview of the no-light-sensor message, which the emulator can't show (it always has a sensor). */
 @Preview(showBackground = true)
 @Composable
 private fun NoSensorPreview() {
@@ -258,6 +262,7 @@ private fun NoSensorPreview() {
     }
 }
 
+/** Preview of a reading that is too dim for the plant. */
 @Preview(showBackground = true)
 @Composable
 private fun TooDimPreview() {

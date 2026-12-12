@@ -24,6 +24,7 @@ data class PlantForm(
     val notes: String = "",
 )
 
+/** Everything the Add/Edit screen shows. The error texts are worked out from the form, so they're never out of date. */
 data class EditPlantUiState(
     val isEditing: Boolean = false,
     val isLoading: Boolean = false,
@@ -100,6 +101,7 @@ class EditPlantViewModel(
         }
     }
 
+    /** Every field change goes through here, so the form lives in one StateFlow. */
     private fun updateForm(change: PlantForm.() -> PlantForm) =
         _uiState.update { it.copy(form = it.form.change()) }
 
@@ -114,6 +116,7 @@ class EditPlantViewModel(
         if (value.all(Char::isDigit) && value.length <= 3) updateForm { copy(waterEveryDays = value) }
     }
 
+    /** Validates, then adds or updates the plant. On success [EditPlantUiState.savedPlantId] is set and the screen navigates away. */
     fun onSave() {
         val state = _uiState.value
         if (state.isSaving) return

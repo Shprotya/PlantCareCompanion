@@ -11,6 +11,7 @@ import kotlinx.coroutines.launch
  * shown after the Plant detail screen has already closed.
  */
 class UndoDeleteViewModel(private val repository: PlantRepository) : ViewModel() {
+    /** Undo: puts the deleted plant back with its logs and photos. */
     fun restore(details: PlantWithDetails) {
         viewModelScope.launch { repository.restorePlant(details) }
     }

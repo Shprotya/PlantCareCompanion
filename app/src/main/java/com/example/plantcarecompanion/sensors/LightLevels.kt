@@ -21,6 +21,7 @@ object LightLevels {
     const val LOW_MAX = 2_500f
     const val MEDIUM_MAX = 10_000f
 
+    /** Which of the three bands a reading falls in. */
     fun band(lux: Float): LightBand = when {
         lux < LOW_MAX -> LightBand.LOW
         lux < MEDIUM_MAX -> LightBand.MEDIUM
@@ -35,6 +36,7 @@ object LightLevels {
         LightNeed.DIRECT -> 20_000f to null
     }
 
+    /** Too dim, good or too bright for a plant with this light need. */
     fun verdict(lux: Float, need: LightNeed): LightVerdict {
         val (min, max) = range(need)
         return when {

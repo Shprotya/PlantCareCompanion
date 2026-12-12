@@ -47,6 +47,7 @@ class WateringReminderWorker(
         Result.retry()
     }
 
+    /** One notification listing the due plants. Tapping it opens the app. Skipped if notifications aren't allowed. */
     @SuppressLint("MissingPermission") // checked with hasPermission() first
     private fun postReminder(plants: List<Plant>) {
         if (!WateringNotifications.hasPermission(applicationContext)) return

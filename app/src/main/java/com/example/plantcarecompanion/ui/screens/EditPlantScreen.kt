@@ -91,6 +91,7 @@ fun EditPlantScreen(
     )
 }
 
+/** The Add/Edit form without its ViewModel, so it can be previewed and tested with any state. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EditPlantContent(
@@ -157,6 +158,7 @@ fun EditPlantContent(
     }
 }
 
+/** The form fields: one column in portrait, two columns in landscape. */
 @Composable
 private fun PlantFormFields(
     uiState: EditPlantUiState,

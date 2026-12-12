@@ -149,6 +149,7 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
     }
 }
 
+/** Bottom navigation bar, used in portrait. */
 @Composable
 private fun PlantCareNavigationBar(
     currentDestination: NavDestination?,
@@ -172,6 +173,7 @@ private fun PlantCareNavigationBar(
     }
 }
 
+/** Side navigation rail with the Add button, used in landscape instead of the bottom bar. */
 @Composable
 private fun PlantCareNavigationRail(
     currentDestination: NavDestination?,

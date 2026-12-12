@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalTime
 
+/** Everything on the Settings screen, from DataStore and from WorkManager. */
 data class SettingsUiState(
     val isLoading: Boolean = true,
     val shakeToWater: Boolean = true,
@@ -28,6 +29,7 @@ data class SettingsUiState(
     val reminderTime: LocalTime = LocalTime.of(9, 0),
 )
 
+/** Settings: theme, reminder time, shake to water, and the state of the watering check. */
 class SettingsViewModel(
     private val preferences: UserPreferencesRepository,
     private val reminderScheduler: ReminderScheduler,
