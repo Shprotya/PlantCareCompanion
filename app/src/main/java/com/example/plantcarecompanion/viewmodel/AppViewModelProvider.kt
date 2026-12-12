@@ -1,0 +1,22 @@
+package com.example.plantcarecompanion.viewmodel
+
+import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.viewmodel.CreationExtras
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.plantcarecompanion.PlantCareApplication
+import com.example.plantcarecompanion.data.PlantRepository
+
+/**
+ * One factory for every ViewModel in the app. Each ViewModel gets the shared
+ * repository from the Application's container; screens with a plantId also get a
+ * SavedStateHandle, which Navigation fills with the route's arguments.
+ */
+object AppViewModelProvider {
+    val Factory = viewModelFactory {
+        initializer { HomeViewModel(repository()) }
+    }
+}
+
+private fun CreationExtras.repository(): PlantRepository =
+    (this[APPLICATION_KEY] as PlantCareApplication).container.plantRepository

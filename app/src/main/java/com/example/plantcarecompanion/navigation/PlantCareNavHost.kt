@@ -2,6 +2,7 @@ package com.example.plantcarecompanion.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -38,7 +39,12 @@ fun PlantCareNavHost(
         modifier = modifier,
     ) {
         composable(Screen.Home.route) {
-            HomeScreen(onPlantClick = openDetail, onAddPlant = addPlant, showFab = showFab)
+            HomeScreen(
+                onPlantClick = openDetail,
+                onAddPlant = addPlant,
+                onSeeAllPlants = { navController.navigateToTopLevel(TopLevelDestination.PLANTS) },
+                showFab = showFab,
+            )
         }
 
         composable(Screen.PlantList.route) {
@@ -89,5 +95,17 @@ fun PlantCareNavHost(
                 onBack = goBack,
             )
         }
+    }
+}
+
+/**
+ * Switch tabs the standard way: keep a single copy of each tab on the back stack,
+ * and save and restore each tab's state when moving between them.
+ */
+fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    navigate(destination.screen.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }

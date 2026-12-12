@@ -29,13 +29,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.plantcarecompanion.navigation.PlantCareNavHost
 import com.example.plantcarecompanion.navigation.Screen
 import com.example.plantcarecompanion.navigation.TopLevelDestination
+import com.example.plantcarecompanion.navigation.navigateToTopLevel
 
 /**
  * The app shell.
@@ -165,15 +165,3 @@ private fun PlantCareNavigationRail(
 /** True when this destination is the given tab. */
 private fun NavDestination?.isOn(destination: TopLevelDestination): Boolean =
     this?.hierarchy?.any { it.route == destination.screen.route } == true
-
-/**
- * Switch tabs the standard way: keep a single copy of each tab on the back stack,
- * and save and restore each tab's state when moving between them.
- */
-private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
-    navigate(destination.screen.route) {
-        popUpTo(graph.findStartDestination().id) { saveState = true }
-        launchSingleTop = true
-        restoreState = true
-    }
-}

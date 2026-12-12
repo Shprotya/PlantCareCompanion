@@ -1,0 +1,41 @@
+package com.example.plantcarecompanion.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.plantcarecompanion.data.PlantRepository
+import com.example.plantcarecompanion.data.local.Plant
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+data class HomeUiState(
+    val isLoading: Boolean = true,
+    val duePlants: List<Plant> = emptyList(),
+    /** How many plants exist at all, to tell "no plants yet" from "nothing due". */
+    val totalPlants: Int = 0,
+    val error: String? = null,
+) {
+    val hasNoPlants get() = !isLoading && error == null && totalPlants == 0
+    val nothingDue get() = !isLoading && error == null && totalPlants > 0 && duePlants.isEmpty()
+}
+
+class HomeViewModel(private val repository: PlantRepository) : ViewModel() {
+
+    val today: LocalDate = LocalDate.now()
+
+    val uiState: StateFlow<HomeUiState> =
+        combine(repository.getPlantsDueForWater(today), repository.getAllPlants()) { due, all ->
+            HomeUiState(isLoading = false, duePlants = due, totalPlants = all.size)
+        }
+            .catch { emit(HomeUiState(isLoading = false, error = "Couldn't load your plants.")) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
+
+    /** The "Watered" button: Room updates lastWatered and adds a care log, so the plant leaves the list. */
+    fun onWatered(plant: Plant) {
+        viewModelScope.launch { repository.markWatered(plant, today) }
+    }
+}
