@@ -9,6 +9,16 @@ An Android app, built in Kotlin with Jetpack Compose, for tracking houseplants. 
 - **Report:** *To do*
 - **Video:** *To do*
 
+## Screenshots
+
+| Home | Plant detail (dark) | Light meter | Settings (dark) |
+| --- | --- | --- | --- |
+| ![Home](docs/screenshots/home_portrait_light.png) | ![Plant detail in dark mode](docs/screenshots/plant_detail_portrait_dark.png) | ![Light meter](docs/screenshots/light_meter_portrait_light.png) | ![Settings in dark mode](docs/screenshots/settings_portrait_dark.png) |
+
+| Plants in landscape | Plant detail in landscape (dark) |
+| --- | --- |
+| ![Plant list as a two-column grid](docs/screenshots/plant_list_landscape_light.png) | ![Plant detail in two panes](docs/screenshots/plant_detail_landscape_dark.png) |
+
 ## Screens
 
 | Screen | Purpose | Room operation |
@@ -52,8 +62,8 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 ## Build and run
 
 - Minimum SDK 26, target SDK 37
-- Android Studio: *To do: add the version used*
-- Clone the repo, open the `PlantCareCompanion` folder in Android Studio, let Gradle sync, then run the `app` configuration on an emulator (Pixel, API 34 or newer).
+- Built with Android Studio 2026.2.3 (build 262.10968.63), AGP 9.5, Kotlin 2.2, Gradle 9.6
+- Clone the repo, open the `PlantCareCompanion` folder in Android Studio, let Gradle sync, then run the `app` configuration on an emulator or phone with Android 8.0 (API 26) or newer. It was developed and tested on a Pixel 5 emulator with API 30.
 - Permissions the app asks for: camera (when you first open Add photo) and notifications (once at start, Android 13+ only). The app still works if you say no.
 
 ## Faking sensors and the camera in the emulator
@@ -86,3 +96,5 @@ The UI flow tests (`AppFlowTest`) run against the app's own database. They name 
 - On a device without a light sensor the light meter shows a message instead of readings, and without an accelerometer the shake setting is turned off.
 - Photos are kept in the app's private storage, so they are lost if the app is uninstalled.
 - Some light sensors (including the emulator's) only report when the light changes, so the light meter can wait a moment for its first reading.
+- The notification permission prompt (Android 13+) was not tested on a real Android 13 device; the test emulator runs Android 11.
+- Plant identification from a photo (an optional extra in the project plan) was not built.
