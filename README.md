@@ -34,7 +34,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 | Sensors: light meter, shake to water | `sensors/` (`callbackFlow` wrappers), `ui/screens/LightMeterScreen.kt`, Plant detail | Done |
 | WorkManager daily watering check | `work/` (`WateringReminderWorker`, `ReminderScheduler`), Settings | Done |
 | Portrait, landscape, light and dark themes | `ui/components/Orientation.kt` (one `isLandscape()` check), landscape layouts on every screen, theme choice in Settings | Done |
-| Tests | | Not started |
+| Tests | 28 automated tests: unit (`src/test`), Room, worker and Compose UI (`src/androidTest`) | Done |
 
 ## Tech stack
 
@@ -47,6 +47,7 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 - WorkManager 2.10.2
 - Coil 2.7.0 for photos
 - Material icons extended
+- Tests: JUnit 4, kotlinx-coroutines-test, Room in-memory databases, work-testing, Compose UI test
 
 ## Build and run
 
@@ -64,7 +65,21 @@ The navigation bar has three tabs: Home, Plants and Settings. In landscape it be
 
 ## Running the tests
 
-*To do.*
+**Unit tests** (no emulator needed): form validation, watering dates, light levels, shake detection, and the Add/Edit ViewModel with fake DAOs.
+
+```
+./gradlew :app:testDebugUnitTest
+```
+
+**Instrumented tests** (start the emulator first): Room DAOs on an in-memory database, the watering worker, and Compose UI tests.
+
+```
+./gradlew :app:connectedDebugAndroidTest
+```
+
+In Android Studio you can also right-click `app/src/test` or `app/src/androidTest` and choose *Run tests*.
+
+The UI flow tests (`AppFlowTest`) run against the app's own database. They name their plants "UI test plant …" and delete them afterwards. Note that `connectedDebugAndroidTest` uninstalls the app when it finishes, which clears its data. To keep your data, install both APKs (`installDebug installDebugAndroidTest`) and run `adb shell am instrument -w com.example.plantcarecompanion.test/androidx.test.runner.AndroidJUnitRunner` instead.
 
 ## Known limitations
 
