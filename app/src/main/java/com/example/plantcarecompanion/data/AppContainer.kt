@@ -2,15 +2,18 @@ package com.example.plantcarecompanion.data
 
 import android.content.Context
 import com.example.plantcarecompanion.data.local.PlantDatabase
+import com.example.plantcarecompanion.sensors.LightSensorManager
 
 /**
  * A simple manual dependency container. It's created once in [PlantCareApplication]
- * and gives ViewModels and the reminder worker the same repository.
+ * and gives ViewModels and the reminder worker the same repository and sensors.
  */
-class AppContainer(context: Context) {
+class AppContainer(private val context: Context) {
     private val database = PlantDatabase.getDatabase(context)
 
     val plantRepository: PlantRepository by lazy {
         PlantRepository(database.plantDao(), database.careLogDao(), database.plantPhotoDao())
     }
+
+    val lightSensor: LightSensorManager by lazy { LightSensorManager(context) }
 }
