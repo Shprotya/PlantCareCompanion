@@ -20,14 +20,11 @@ import com.example.plantcarecompanion.ui.screens.SettingsScreen
 /**
  * The app's navigation graph. Home is the start destination.
  *
- * @param showFab whether screens should show their own "Add plant" button.
- * It's false in landscape, where the button sits at the top of the navigation rail.
  * @param onPlantDeleted shows the Undo snackbar after a plant is deleted.
  */
 @Composable
 fun PlantCareNavHost(
     navController: NavHostController,
-    showFab: Boolean,
     onPlantDeleted: (PlantWithDetails) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -46,12 +43,11 @@ fun PlantCareNavHost(
                 onPlantClick = openDetail,
                 onAddPlant = addPlant,
                 onSeeAllPlants = { navController.navigateToTopLevel(TopLevelDestination.PLANTS) },
-                showFab = showFab,
             )
         }
 
         composable(Screen.PlantList.route) {
-            PlantListScreen(onPlantClick = openDetail, onAddPlant = addPlant, showFab = showFab)
+            PlantListScreen(onPlantClick = openDetail, onAddPlant = addPlant)
         }
 
         composable(Screen.Settings.route) {

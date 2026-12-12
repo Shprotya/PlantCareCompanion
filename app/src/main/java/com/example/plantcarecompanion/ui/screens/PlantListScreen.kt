@@ -13,13 +13,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +48,6 @@ import com.example.plantcarecompanion.viewmodel.PlantListViewModel
 fun PlantListScreen(
     onPlantClick: (Long) -> Unit,
     onAddPlant: () -> Unit,
-    showFab: Boolean,
     viewModel: PlantListViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,7 +57,6 @@ fun PlantListScreen(
         onRoomSelected = viewModel::onRoomSelected,
         onPlantClick = onPlantClick,
         onAddPlant = onAddPlant,
-        showFab = showFab,
     )
 }
 
@@ -72,7 +68,6 @@ fun PlantListContent(
     onRoomSelected: (String?) -> Unit,
     onPlantClick: (Long) -> Unit,
     onAddPlant: () -> Unit,
-    showFab: Boolean,
 ) {
     Scaffold(
         topBar = {
@@ -80,15 +75,6 @@ fun PlantListContent(
                 title = { Text("My plants") },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             )
-        },
-        floatingActionButton = {
-            if (showFab) {
-                FloatingActionButton(
-                    onClick = onAddPlant,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                ) { Icon(Icons.Filled.Add, contentDescription = "Add plant") }
-            }
         },
     ) { padding ->
         val modifier = Modifier.padding(padding)

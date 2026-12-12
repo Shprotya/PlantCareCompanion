@@ -89,8 +89,22 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
     // One layout for both orientations, so the NavHost is always called from the same
     // place. If it moved between two different parents, Compose would treat it as new
     // on every rotation and the screens' rememberSaveable state would be lost.
+    // In portrait the "Add plant" button belongs to this Scaffold (on Home and Plants),
+    // so the Scaffold lifts it above the Undo snackbar instead of the snackbar covering it.
+    // In landscape it sits at the top of the navigation rail.
+    val showAddButton = !isLandscape &&
+        (currentDestination.isOn(TopLevelDestination.HOME) || currentDestination.isOn(TopLevelDestination.PLANTS))
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            if (showAddButton) {
+                FloatingActionButton(
+                    onClick = { navController.navigate(Screen.EditPlant.createRoute()) },
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                ) { Icon(Icons.Filled.Add, contentDescription = "Add plant") }
+            }
+        },
         // Each screen's own Scaffold handles the status bar; this one only adds the bar or rail.
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
@@ -117,8 +131,6 @@ fun PlantCareApp(navController: NavHostController = rememberNavController()) {
             }
             PlantCareNavHost(
                 navController = navController,
-                // In landscape the "Add plant" button sits at the top of the rail instead.
-                showFab = !isLandscape,
                 onPlantDeleted = onPlantDeleted,
                 modifier = Modifier
                     .weight(1f)

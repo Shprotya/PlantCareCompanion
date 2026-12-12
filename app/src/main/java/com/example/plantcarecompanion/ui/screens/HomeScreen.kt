@@ -13,12 +13,10 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -50,7 +48,6 @@ fun HomeScreen(
     onPlantClick: (Long) -> Unit,
     onAddPlant: () -> Unit,
     onSeeAllPlants: () -> Unit,
-    showFab: Boolean,
     viewModel: HomeViewModel = viewModel(factory = AppViewModelProvider.Factory),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -61,7 +58,6 @@ fun HomeScreen(
         onWatered = viewModel::onWatered,
         onAddPlant = onAddPlant,
         onSeeAllPlants = onSeeAllPlants,
-        showFab = showFab,
     )
 }
 
@@ -75,7 +71,6 @@ fun HomeContent(
     onWatered: (Plant) -> Unit,
     onAddPlant: () -> Unit,
     onSeeAllPlants: () -> Unit,
-    showFab: Boolean,
 ) {
     Scaffold(
         topBar = {
@@ -92,15 +87,6 @@ fun HomeContent(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             )
-        },
-        floatingActionButton = {
-            if (showFab) {
-                FloatingActionButton(
-                    onClick = onAddPlant,
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                ) { Icon(Icons.Filled.Add, contentDescription = "Add plant") }
-            }
         },
     ) { padding ->
         val modifier = Modifier.padding(padding)
