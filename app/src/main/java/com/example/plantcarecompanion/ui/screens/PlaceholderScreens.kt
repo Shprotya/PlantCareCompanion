@@ -16,17 +16,6 @@ import com.example.plantcarecompanion.ui.components.PlaceholderScaffold
 private const val SAMPLE_PLANT_ID = 1L
 
 @Composable
-fun PlantListScreen(onPlantClick: (Long) -> Unit, onAddPlant: () -> Unit, showFab: Boolean) {
-    PlaceholderScaffold(
-        title = "My plants",
-        description = "All plants, with search and a filter by room.",
-        onAddPlant = onAddPlant.takeIf { showFab },
-    ) {
-        OutlinedButton(onClick = { onPlantClick(SAMPLE_PLANT_ID) }) { Text("Open a sample plant") }
-    }
-}
-
-@Composable
 fun SettingsScreen() {
     PlaceholderScaffold(
         title = "Settings",

@@ -15,6 +15,7 @@ import com.example.plantcarecompanion.data.PlantRepository
 object AppViewModelProvider {
     val Factory = viewModelFactory {
         initializer { HomeViewModel(repository()) }
+        initializer { PlantListViewModel(repository()) }
     }
 }
 
