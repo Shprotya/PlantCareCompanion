@@ -19,6 +19,7 @@ object AppViewModelProvider {
         initializer { PlantListViewModel(repository()) }
         initializer { UndoDeleteViewModel(repository()) }
         initializer { PlantDetailViewModel(createSavedStateHandle(), repository()) }
+        initializer { CameraViewModel(createSavedStateHandle(), repository()) }
         initializer { EditPlantViewModel(createSavedStateHandle(), repository()) }
     }
 }

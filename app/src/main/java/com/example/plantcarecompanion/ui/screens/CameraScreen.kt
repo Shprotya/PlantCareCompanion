@@ -1,6 +1,24 @@
 package com.example.plantcarecompanion.ui.screens
 
 import android.content.res.Configuration
+import android.content.Context
+import android.util.Log
+import androidx.camera.core.ImageCaptureException
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.plantcarecompanion.data.PhotoStorage
+import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
+import com.example.plantcarecompanion.viewmodel.CameraViewModel
+import java.io.File
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageCapture
 import androidx.compose.foundation.background
@@ -50,7 +68,24 @@ import com.example.plantcarecompanion.ui.components.EmptyState
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CameraScreen(plantId: Long, onBack: () -> Unit) {
+fun CameraScreen(
+    onBack: () -> Unit,
+    viewModel: CameraViewModel = viewModel(factory = AppViewModelProvider.Factory),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+
+    // Saved in Room: back to Plant detail, where the new photo shows.
+    LaunchedEffect(uiState.saved) { if (uiState.saved) onBack() }
+    // Capture failed: say so, and stay on the camera.
+    LaunchedEffect(uiState.error) {
+        uiState.error?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.onErrorShown()
+        }
+    }
+
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     // Which camera is in use. Kept here, outside the Scaffold, so it survives rotation:
     // the Scaffold's layout changes between portrait and landscape.
@@ -70,6 +105,7 @@ fun CameraScreen(plantId: Long, onBack: () -> Unit) {
                 )
             }
         },
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = if (isLandscape) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -79,6 +115,15 @@ fun CameraScreen(plantId: Long, onBack: () -> Unit) {
                     lensFacing = lensFacing,
                     onLensChange = { lensFacing = it },
                     onBack = onBack,
+                    isCapturing = uiState.isCapturing,
+                    onCapture = { imageCapture ->
+                        val file = PhotoStorage.newPhotoFile(context, viewModel.plantId)
+                        viewModel.onCaptureStarted()
+                        takePhoto(context, imageCapture, file, mirror = lensFacing == CameraSelector.LENS_FACING_FRONT,
+                            onSaved = { viewModel.onPhotoSaved(file.absolutePath) },
+                            onError = { viewModel.onCaptureFailed("Couldn't save the photo. Try again.") },
+                        )
+                    },
                 )
             }
         }
@@ -91,6 +136,8 @@ private fun CameraContent(
     lensFacing: Int,
     onLensChange: (Int) -> Unit,
     onBack: () -> Unit,
+    isCapturing: Boolean,
+    onCapture: (ImageCapture) -> Unit,
 ) {
     var hasBack by remember { mutableStateOf(true) }
     var hasFront by remember { mutableStateOf(true) }
@@ -133,6 +180,10 @@ private fun CameraContent(
         }
     }
 
+    val shutter: @Composable () -> Unit = {
+        ShutterButton(enabled = !isCapturing, onClick = { onCapture(imageCapture) })
+    }
+
     if (isLandscape) {
         Row(Modifier.fillMaxSize().background(Color.Black)) {
             preview(Modifier.weight(1f).fillMaxHeight())
@@ -148,6 +199,7 @@ private fun CameraContent(
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                 }
+                shutter()
                 switchButton()
             }
         }
@@ -159,9 +211,56 @@ private fun CameraContent(
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceContainer)
                     .padding(24.dp),
-                horizontalArrangement = Arrangement.End,
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
-            ) { switchButton() }
+            ) {
+                Spacer(Modifier.size(56.dp)) // balances the switch button, so the shutter is centred
+                shutter()
+                switchButton()
+            }
         }
     }
+}
+
+/** Big round shutter button. Disabled while a photo is being saved, so it can't be pressed twice. */
+@Composable
+private fun ShutterButton(enabled: Boolean, onClick: () -> Unit) {
+    Box(contentAlignment = Alignment.Center) {
+        FilledIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = Modifier.size(76.dp),
+            shape = CircleShape,
+        ) { Icon(Icons.Filled.PhotoCamera, contentDescription = "Take photo", modifier = Modifier.size(32.dp)) }
+        if (!enabled) CircularProgressIndicator(Modifier.size(84.dp))
+    }
+}
+
+/**
+ * Saves one picture to [file]. CameraX calls back on the main thread.
+ * Front-camera photos are mirrored so they look like the preview did.
+ */
+private fun takePhoto(
+    context: Context,
+    imageCapture: ImageCapture,
+    file: File,
+    mirror: Boolean,
+    onSaved: () -> Unit,
+    onError: (ImageCaptureException) -> Unit,
+) {
+    val metadata = ImageCapture.Metadata().apply { isReversedHorizontal = mirror }
+    val options = ImageCapture.OutputFileOptions.Builder(file).setMetadata(metadata).build()
+    imageCapture.takePicture(
+        options,
+        ContextCompat.getMainExecutor(context),
+        object : ImageCapture.OnImageSavedCallback {
+            override fun onImageSaved(output: ImageCapture.OutputFileResults) = onSaved()
+
+            override fun onError(exception: ImageCaptureException) {
+                Log.e("CameraScreen", "Photo capture failed", exception)
+                file.delete()
+                onError(exception)
+            }
+        },
+    )
 }
