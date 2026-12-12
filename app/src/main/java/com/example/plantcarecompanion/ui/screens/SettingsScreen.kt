@@ -10,7 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.WorkInfo
-import com.example.plantcarecompanion.work.ReminderScheduler
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -19,6 +18,15 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import com.example.plantcarecompanion.data.ThemeChoice
+import android.text.format.DateFormat
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import java.time.LocalTime
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -55,6 +63,7 @@ fun SettingsScreen(
         onShakeToWaterChange = viewModel::onShakeToWaterChange,
         onRunCheckNow = viewModel::onRunCheckNow,
         onThemeChoiceChange = viewModel::onThemeChoiceChange,
+        onReminderTimeChange = viewModel::onReminderTimeChange,
     )
 }
 
@@ -66,6 +75,7 @@ fun SettingsContent(
     onShakeToWaterChange: (Boolean) -> Unit,
     onRunCheckNow: () -> Unit,
     onThemeChoiceChange: (ThemeChoice) -> Unit,
+    onReminderTimeChange: (LocalTime) -> Unit,
 ) {
     Scaffold(topBar = { TopAppBar(title = { Text("Settings") }) }) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
@@ -73,7 +83,7 @@ fun SettingsContent(
             ThemeSection(uiState.themeChoice, onThemeChoiceChange)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle("Reminders")
-            RemindersSection(uiState, onRunCheckNow)
+            RemindersSection(uiState, onRunCheckNow, onReminderTimeChange)
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             SectionTitle("Sensors")
             val enabled = uiState.shakeAvailable && !uiState.isLoading
@@ -114,9 +124,25 @@ private fun SectionTitle(text: String) {
 
 /** The daily check's schedule, a "Run check now" button, and the worker's live state. */
 @Composable
-private fun RemindersSection(uiState: SettingsUiState, onRunCheckNow: () -> Unit) {
+private fun RemindersSection(
+    uiState: SettingsUiState,
+    onRunCheckNow: () -> Unit,
+    onReminderTimeChange: (LocalTime) -> Unit,
+) {
     val context = LocalContext.current
-    val time = ReminderScheduler.REMINDER_TIME.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val time = uiState.reminderTime.format(DateTimeFormatter.ofPattern("HH:mm"))
+    // Saveable so the time picker stays open through a rotation.
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
+    if (showTimePicker) {
+        ReminderTimeDialog(
+            initial = uiState.reminderTime,
+            onDismiss = { showTimePicker = false },
+            onConfirm = {
+                showTimePicker = false
+                onReminderTimeChange(it)
+            },
+        )
+    }
     ListItem(
         headlineContent = { Text("Daily watering check") },
         supportingContent = {
@@ -133,6 +159,7 @@ private fun RemindersSection(uiState: SettingsUiState, onRunCheckNow: () -> Unit
             )
         },
         leadingContent = { Icon(Icons.Outlined.Notifications, contentDescription = null) },
+        trailingContent = { TextButton(onClick = { showTimePicker = true }) { Text("Change time") } },
     )
     if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) {
         Text(
@@ -179,4 +206,22 @@ private fun ThemeSection(choice: ThemeChoice, onChange: (ThemeChoice) -> Unit) {
             ) { Text(option.label) }
         }
     }
+}
+
+/** A Material 3 time picker in a dialog, for the daily reminder time. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ReminderTimeDialog(initial: LocalTime, onDismiss: () -> Unit, onConfirm: (LocalTime) -> Unit) {
+    val state = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute,
+        is24Hour = DateFormat.is24HourFormat(LocalContext.current),
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Reminder time") },
+        text = { TimePicker(state = state) },
+        confirmButton = { TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 
 data class SettingsUiState(
     val isLoading: Boolean = true,
@@ -24,6 +25,7 @@ data class SettingsUiState(
     /** The last "Run check now": ENQUEUED, RUNNING, then SUCCEEDED. null if never run. */
     val runNowState: WorkInfo.State? = null,
     val themeChoice: ThemeChoice = ThemeChoice.SYSTEM,
+    val reminderTime: LocalTime = LocalTime.of(9, 0),
 )
 
 class SettingsViewModel(
@@ -38,7 +40,8 @@ class SettingsViewModel(
             reminderScheduler.dailyState,
             reminderScheduler.runNowState,
             preferences.themeChoice,
-        ) { shake, daily, runNow, theme ->
+            preferences.reminderTime,
+        ) { shake, daily, runNow, theme, time ->
             SettingsUiState(
                 isLoading = false,
                 shakeToWater = shake,
@@ -47,6 +50,7 @@ class SettingsViewModel(
                 nextDailyCheckAt = daily?.nextScheduleTimeMillis?.takeIf { it != Long.MAX_VALUE },
                 runNowState = runNow?.state,
                 themeChoice = theme,
+                reminderTime = time,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState(shakeAvailable = shakeAvailable))
 
@@ -56,6 +60,14 @@ class SettingsViewModel(
 
     fun onThemeChoiceChange(choice: ThemeChoice) {
         viewModelScope.launch { preferences.setThemeChoice(choice) }
+    }
+
+    /** Saves the new time and moves the daily check to it. */
+    fun onReminderTimeChange(time: LocalTime) {
+        viewModelScope.launch {
+            preferences.setReminderTime(time)
+            reminderScheduler.reschedule(time)
+        }
     }
 
     /** Demo button: runs the watering check once, now. */

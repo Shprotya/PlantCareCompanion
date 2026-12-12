@@ -23,20 +23,26 @@ class ReminderScheduler(context: Context) {
     /**
      * The daily check. Unique work, so calling this on every app start keeps one
      * schedule instead of adding a new one each time.
-     * The first run is at the next [REMINDER_TIME]; after that, once a day.
+     * The first run is at the next [time]; after that, once a day.
      *
-     * KEEP, not UPDATE: UPDATE keeps the first enqueue time but swaps in the new
-     * initial delay, so each app start before the first run moved the reminder
-     * earlier (09:00 became 08:58, then earlier). When the reminder time becomes a
-     * setting (Phase 9), changing it should re-schedule with CANCEL_AND_REENQUEUE.
+     * At app start the policy is KEEP, not UPDATE: UPDATE keeps the first enqueue time
+     * but swaps in the new initial delay, so each app start before the first run moved
+     * the reminder earlier (09:00 became 08:58, then earlier). When the user picks a new
+     * time in Settings, [reschedule] replaces the work with CANCEL_AND_REENQUEUE.
      */
-    fun scheduleDaily() {
+    fun scheduleDaily(
+        time: LocalTime,
+        policy: ExistingPeriodicWorkPolicy = ExistingPeriodicWorkPolicy.KEEP,
+    ) {
         val request = PeriodicWorkRequestBuilder<WateringReminderWorker>(1, TimeUnit.DAYS)
             .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
-            .setInitialDelay(delayUntilNext(REMINDER_TIME).toMillis(), TimeUnit.MILLISECONDS)
+            .setInitialDelay(delayUntilNext(time).toMillis(), TimeUnit.MILLISECONDS)
             .build()
-        workManager.enqueueUniquePeriodicWork(DAILY_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager.enqueueUniquePeriodicWork(DAILY_WORK, policy, request)
     }
+
+    /** The reminder time changed: start a fresh schedule from the new time. */
+    fun reschedule(time: LocalTime) = scheduleDaily(time, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE)
 
     /** For the demo: the same worker once, straight away. */
     fun runNow() {
@@ -64,8 +70,5 @@ class ReminderScheduler(context: Context) {
     companion object {
         const val DAILY_WORK = "watering_check"
         const val RUN_NOW_WORK = "watering_check_now"
-
-        /** When the daily reminder arrives. A time picker in Settings comes in Phase 9. */
-        val REMINDER_TIME: LocalTime = LocalTime.of(9, 0)
     }
 }
