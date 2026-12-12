@@ -45,6 +45,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.plantcarecompanion.data.local.LightNeed
 import com.example.plantcarecompanion.ui.components.EmptyState
 import com.example.plantcarecompanion.ui.components.LoadingState
+import com.example.plantcarecompanion.ui.components.isLandscape
 import com.example.plantcarecompanion.ui.components.label
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.EditPlantUiState
@@ -101,6 +102,8 @@ fun EditPlantContent(
     onLightNeedChange: (LightNeed) -> Unit,
     onNotesChange: (String) -> Unit,
 ) {
+    val landscape = isLandscape()
+    val formReady = !uiState.isLoading && uiState.loadError == null
     Scaffold(
         topBar = {
             TopAppBar(
@@ -108,11 +111,20 @@ fun EditPlantContent(
                 navigationIcon = {
                     IconButton(onClick = onBack) { Icon(Icons.Filled.Close, contentDescription = "Cancel") }
                 },
+                actions = {
+                    // Landscape has little height (less still with the keyboard open), so Save
+                    // moves up into the top bar, where it is always on screen.
+                    if (landscape && formReady) {
+                        Button(onClick = onSave, enabled = !uiState.isSaving, modifier = Modifier.padding(end = 8.dp)) {
+                            Text("Save plant")
+                        }
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
             )
         },
         bottomBar = {
-            if (!uiState.isLoading && uiState.loadError == null) {
+            if (!landscape && formReady) {
                 Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(
                         modifier = Modifier
@@ -158,13 +170,7 @@ private fun PlantFormFields(
     val nameError = uiState.nameError.takeIf { uiState.showErrors }
     val intervalError = uiState.intervalError.takeIf { uiState.showErrors }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
+    val name: @Composable () -> Unit = {
         OutlinedTextField(
             value = form.name,
             onValueChange = onNameChange,
@@ -176,6 +182,8 @@ private fun PlantFormFields(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+    val species: @Composable () -> Unit = {
         SuggestionField(
             value = form.species,
             onValueChange = onSpeciesChange,
@@ -183,6 +191,8 @@ private fun PlantFormFields(
             placeholder = "e.g. Monstera deliciosa",
             suggestions = SPECIES_SUGGESTIONS,
         )
+    }
+    val room: @Composable () -> Unit = {
         SuggestionField(
             value = form.location,
             onValueChange = onLocationChange,
@@ -190,6 +200,8 @@ private fun PlantFormFields(
             placeholder = "e.g. Living room",
             suggestions = ROOM_SUGGESTIONS,
         )
+    }
+    val careRow: @Composable () -> Unit = {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             OutlinedTextField(
                 value = form.waterEveryDays,
@@ -203,6 +215,8 @@ private fun PlantFormFields(
             )
             LightNeedField(form.lightNeed, onLightNeedChange, Modifier.weight(1f))
         }
+    }
+    val notes: @Composable () -> Unit = {
         OutlinedTextField(
             value = form.notes,
             onValueChange = onNotesChange,
@@ -212,6 +226,33 @@ private fun PlantFormFields(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             modifier = Modifier.fillMaxWidth(),
         )
+    }
+
+    val scrolling = modifier
+        .fillMaxSize()
+        .verticalScroll(rememberScrollState())
+        .padding(16.dp)
+    if (isLandscape()) {
+        // Two columns: what the plant is on the left, how to care for it on the right.
+        Row(scrolling, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                name()
+                species()
+                room()
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                careRow()
+                notes()
+            }
+        }
+    } else {
+        Column(scrolling, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            name()
+            species()
+            room()
+            careRow()
+            notes()
+        }
     }
 }
 
