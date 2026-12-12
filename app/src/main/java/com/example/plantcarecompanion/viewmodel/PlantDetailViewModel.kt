@@ -9,6 +9,8 @@ import com.example.plantcarecompanion.data.local.CareType
 import com.example.plantcarecompanion.data.local.PlantPhoto
 import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.navigation.Screen
+import com.example.plantcarecompanion.sensors.ShakeDetector
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -28,9 +30,16 @@ data class PlantDetailUiState(
     val wateredToday get() = details?.plant?.lastWatered == LocalDate.now()
 }
 
+/** A watering logged by shaking, kept so the Snackbar's Undo can reverse it. */
+data class ShakeWatering(val previousLastWatered: LocalDate?, val log: CareLog)
+
+/** Snackbar text after a shake, with Undo when something was logged. */
+data class ShakeMessage(val text: String, val undo: ShakeWatering? = null)
+
 class PlantDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val repository: PlantRepository,
+    shakeDetector: ShakeDetector,
 ) : ViewModel() {
 
     val plantId: Long = checkNotNull(savedStateHandle.get<Long>(Screen.ARG_PLANT_ID))
@@ -45,6 +54,42 @@ class PlantDetailViewModel(
     fun onWateredToday() {
         val plant = uiState.value.details?.plant ?: return
         viewModelScope.launch { repository.markWatered(plant) }
+    }
+
+    /**
+     * Shake events from the accelerometer. The screen collects this only while it is
+     * visible (repeatOnLifecycle), so the sensor stops in the background.
+     */
+    val shakes: Flow<Unit> = shakeDetector.shakes
+
+    private val _shakeMessage = MutableStateFlow<ShakeMessage?>(null)
+    val shakeMessage: StateFlow<ShakeMessage?> = _shakeMessage.asStateFlow()
+
+    /** A shake waters the plant, unless it was already watered today. */
+    fun onShake() {
+        val plant = uiState.value.details?.plant ?: return
+        if (uiState.value.wateredToday) {
+            // A long shake can fire twice. Keep the Snackbar with Undo instead of replacing it.
+            if (_shakeMessage.value?.undo != null) return
+            _shakeMessage.value = ShakeMessage("${plant.name} was already watered today")
+            return
+        }
+        viewModelScope.launch {
+            val log = repository.markWatered(plant)
+            _shakeMessage.value = ShakeMessage(
+                text = "${plant.name} watered",
+                undo = ShakeWatering(previousLastWatered = plant.lastWatered, log = log),
+            )
+        }
+    }
+
+    fun onUndoShake(watering: ShakeWatering) {
+        val plant = uiState.value.details?.plant ?: return
+        viewModelScope.launch { repository.undoWatered(plant, watering.previousLastWatered, watering.log) }
+    }
+
+    fun onShakeMessageShown() {
+        _shakeMessage.value = null
     }
 
     /** Quick log buttons for feeding and repotting. */

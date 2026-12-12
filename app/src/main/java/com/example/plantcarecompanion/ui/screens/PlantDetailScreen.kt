@@ -81,6 +81,14 @@ import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.formatLux
 import com.example.plantcarecompanion.viewmodel.PlantDetailUiState
 import com.example.plantcarecompanion.viewmodel.PlantDetailViewModel
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 
 /** One plant: its info, a "Watered today" action, links to camera and light meter, and care history. */
 @Composable
@@ -94,7 +102,29 @@ fun PlantDetailScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val deleted by viewModel.deleted.collectAsStateWithLifecycle()
+    val shakeMessage by viewModel.shakeMessage.collectAsStateWithLifecycle()
     val id = viewModel.plantId
+    val snackbarHostState = remember { SnackbarHostState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    // Shake to water. repeatOnLifecycle starts collecting (and so the accelerometer)
+    // when the screen is visible and stops it when the app goes to the background.
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            viewModel.shakes.collect { viewModel.onShake() }
+        }
+    }
+    LaunchedEffect(shakeMessage) {
+        // A new shake changes shakeMessage, which restarts this effect and replaces the Snackbar.
+        val message = shakeMessage ?: return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = message.text,
+            actionLabel = message.undo?.let { "Undo" },
+            duration = SnackbarDuration.Short,
+        )
+        if (result == SnackbarResult.ActionPerformed) message.undo?.let(viewModel::onUndoShake)
+        viewModel.onShakeMessageShown()
+    }
 
     // Leave the screen once Room has deleted the plant.
     LaunchedEffect(deleted) { deleted?.let(onDeleted) }
@@ -110,6 +140,8 @@ fun PlantDetailScreen(
         onDeleteConfirmed = viewModel::onDeleteConfirmed,
         onDeletePhoto = viewModel::onDeletePhoto,
         isDeleting = deleted != null,
+        snackbarHostState = snackbarHostState,
+        shakeToWater = true,
     )
 }
 
@@ -127,6 +159,8 @@ fun PlantDetailContent(
     onDeleteConfirmed: () -> Unit,
     onDeletePhoto: (PlantPhoto) -> Unit,
     isDeleting: Boolean = false,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    shakeToWater: Boolean = false,
 ) {
     // rememberSaveable keeps the dialog and the open photo across rotation.
     var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +195,7 @@ fun PlantDetailContent(
     }
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(uiState.details?.plant?.name ?: "Plant") },
@@ -212,6 +247,7 @@ fun PlantDetailContent(
                         lastWatered = details.plant.lastWatered?.relative(),
                         wateredToday = uiState.wateredToday,
                         onWateredToday = onWateredToday,
+                        shakeHint = shakeToWater && !uiState.wateredToday,
                     )
                 }
                 item {
@@ -391,7 +427,13 @@ private fun InfoTile(label: String, value: String, modifier: Modifier = Modifier
 }
 
 @Composable
-private fun WaterCard(status: String, lastWatered: String?, wateredToday: Boolean, onWateredToday: () -> Unit) {
+private fun WaterCard(
+    status: String,
+    lastWatered: String?,
+    wateredToday: Boolean,
+    onWateredToday: () -> Unit,
+    shakeHint: Boolean = false,
+) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -403,6 +445,9 @@ private fun WaterCard(status: String, lastWatered: String?, wateredToday: Boolea
                     if (lastWatered == null) "Never watered" else "Last watered $lastWatered",
                     style = MaterialTheme.typography.bodyMedium,
                 )
+                if (shakeHint) {
+                    Text("Or shake your phone", style = MaterialTheme.typography.labelSmall)
+                }
             }
             Button(onClick = onWateredToday, enabled = !wateredToday) {
                 Icon(

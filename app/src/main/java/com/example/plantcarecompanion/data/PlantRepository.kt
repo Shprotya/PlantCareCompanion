@@ -59,9 +59,16 @@ class PlantRepository(
      * Marks a plant as watered on [date]: updates its last-watered date and
      * adds a WATER entry to its care history.
      */
-    suspend fun markWatered(plant: Plant, date: LocalDate = LocalDate.now()) {
+    suspend fun markWatered(plant: Plant, date: LocalDate = LocalDate.now()): CareLog {
         plantDao.update(plant.copy(lastWatered = date))
-        careLogDao.insert(CareLog(plantId = plant.id, type = CareType.WATER, date = date))
+        val log = CareLog(plantId = plant.id, type = CareType.WATER, date = date)
+        return log.copy(id = careLogDao.insert(log))
+    }
+
+    /** Undo for [markWatered]: puts back the old last-watered date and removes the log it added. */
+    suspend fun undoWatered(plant: Plant, previousLastWatered: LocalDate?, log: CareLog) {
+        plantDao.update(plant.copy(lastWatered = previousLastWatered))
+        careLogDao.delete(log)
     }
 
     // ----- Care logs -----
