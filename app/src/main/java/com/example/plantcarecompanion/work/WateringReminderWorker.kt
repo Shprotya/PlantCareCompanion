@@ -9,9 +9,11 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.example.plantcarecompanion.MainActivity
 import com.example.plantcarecompanion.PlantCareApplication
 import com.example.plantcarecompanion.R
+import com.example.plantcarecompanion.data.PlantRepository
 import com.example.plantcarecompanion.data.local.Plant
 import kotlinx.coroutines.delay
 
@@ -23,17 +25,22 @@ import kotlinx.coroutines.delay
 class WateringReminderWorker(
     context: Context,
     params: WorkerParameters,
+    /** Tests pass a repository over an in-memory database; normally null, so the app's one is used. */
+    private val testRepository: PlantRepository?,
 ) : CoroutineWorker(context, params) {
+
+    /** The constructor WorkManager calls. */
+    constructor(context: Context, params: WorkerParameters) : this(context, params, null)
 
     override suspend fun doWork(): Result = try {
         // Only the "Run check now" button sets this: a short pause so the demo can
         // show the Running state on screen. The daily check doesn't wait.
         delay(inputData.getLong(KEY_DEMO_DELAY_MS, 0L))
-        val repository = (applicationContext as PlantCareApplication).container.plantRepository
+        val repository = testRepository ?: (applicationContext as PlantCareApplication).container.plantRepository
         val due = repository.getPlantsDueForWaterOnce()
         Log.d(TAG, "Watering check: ${due.size} plant(s) due")
         if (due.isNotEmpty()) postReminder(due)
-        Result.success()
+        Result.success(workDataOf(KEY_DUE_COUNT to due.size))
     } catch (e: Exception) {
         // e.g. the database couldn't be read: WorkManager tries again later, with backoff.
         Log.e(TAG, "Watering check failed", e)
@@ -77,5 +84,8 @@ class WateringReminderWorker(
     companion object {
         private const val TAG = "WateringReminderWorker"
         const val KEY_DEMO_DELAY_MS = "demo_delay_ms"
+
+        /** Output: how many plants were due. Shown in the logs and checked by the worker test. */
+        const val KEY_DUE_COUNT = "due_count"
     }
 }
