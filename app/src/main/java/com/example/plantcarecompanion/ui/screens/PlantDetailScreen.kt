@@ -15,6 +15,7 @@ import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.plantcarecompanion.data.local.PlantPhoto
 import com.example.plantcarecompanion.ui.components.PlantImage
+import com.example.plantcarecompanion.ui.components.isLandscape
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -27,9 +28,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -225,80 +228,98 @@ fun PlantDetailContent(
             uiState.isLoading || isDeleting -> LoadingState(modifier)
             uiState.error != null -> EmptyState("Something went wrong", uiState.error, modifier)
             details == null -> EmptyState("Plant not found", "It may have been deleted.", modifier, "Go back", onBack)
-            else -> LazyColumn(
-                modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item {
-                    // Newest photo on top; tap it to see it full size.
-                    val latest = photos.firstOrNull()
-                    PlantImage(
-                        filePath = latest?.filePath,
-                        contentDescription = latest?.let { "Latest photo of ${details.plant.name}" },
-                        iconSize = 64.dp,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(16f / 9f)
-                            .then(if (latest != null) Modifier.clickable { openPhotoId = latest.id } else Modifier),
-                    )
-                }
-                item { InfoTiles(details) }
-                item {
-                    WaterCard(
-                        status = details.plant.waterStatus(),
-                        lastWatered = details.plant.lastWatered?.relative(),
-                        wateredToday = uiState.wateredToday,
-                        onWateredToday = onWateredToday,
-                        shakeHint = shakeToWater && !uiState.wateredToday,
-                    )
-                }
-                item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        OutlinedButton(onClick = onMeasureLight, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("Measure light", Modifier.padding(start = 8.dp))
-                        }
-                        OutlinedButton(onClick = onAddPhoto, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Text("Add photo", Modifier.padding(start = 8.dp))
-                        }
-                    }
-                }
-                item {
-                    PhotoTimeline(
-                        photos = photos,
-                        plantName = details.plant.name,
-                        onPhotoClick = { openPhotoId = it.id },
-                        onAddPhoto = onAddPhoto,
-                    )
-                }
-                if (details.plant.notes.isNotBlank()) {
+            else -> {
+                val landscape = isLandscape()
+                // What the plant is and what to do now: photo, info, watering, actions.
+                val infoItems: LazyListScope.() -> Unit = {
                     item {
-                        Text("Notes", style = MaterialTheme.typography.titleMedium)
-                        Text(details.plant.notes, style = MaterialTheme.typography.bodyMedium)
-                    }
-                }
-                item {
-                    Text("Care history", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AssistChip(onClick = { onAddLog(CareType.FEED) }, label = { Text("+ Fed") })
-                        AssistChip(onClick = { onAddLog(CareType.REPOT) }, label = { Text("+ Repotted") })
-                    }
-                }
-                val logs = details.logs.sortedWith(compareByDescending<CareLog> { it.date }.thenByDescending { it.id })
-                if (logs.isEmpty()) {
-                    item {
-                        Text(
-                            "No care logged yet.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        // Newest photo on top; tap it to see it full size.
+                        val latest = photos.firstOrNull()
+                        PlantImage(
+                            filePath = latest?.filePath,
+                            contentDescription = latest?.let { "Latest photo of ${details.plant.name}" },
+                            iconSize = 64.dp,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                // Shorter in landscape, so the watering card fits on screen too.
+                                .then(if (landscape) Modifier.height(112.dp) else Modifier.aspectRatio(16f / 9f))
+                                .then(if (latest != null) Modifier.clickable { openPhotoId = latest.id } else Modifier),
                         )
                     }
+                    item { InfoTiles(details) }
+                    item {
+                        WaterCard(
+                            status = details.plant.waterStatus(),
+                            lastWatered = details.plant.lastWatered?.relative(),
+                            wateredToday = uiState.wateredToday,
+                            onWateredToday = onWateredToday,
+                            shakeHint = shakeToWater && !uiState.wateredToday,
+                        )
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OutlinedButton(onClick = onMeasureLight, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Filled.WbSunny, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text("Measure light", Modifier.padding(start = 8.dp))
+                            }
+                            OutlinedButton(onClick = onAddPhoto, modifier = Modifier.weight(1f)) {
+                                Icon(Icons.Filled.CameraAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text("Add photo", Modifier.padding(start = 8.dp))
+                            }
+                        }
+                    }
                 }
-                items(logs, key = { it.id }) { log ->
-                    CareLogRow(log, onDelete = { onDeleteLog(log) })
-                    HorizontalDivider()
+                // What has happened: photos over time, notes and the care history.
+                val historyItems: LazyListScope.() -> Unit = {
+                    item {
+                        PhotoTimeline(
+                            photos = photos,
+                            plantName = details.plant.name,
+                            onPhotoClick = { openPhotoId = it.id },
+                            onAddPhoto = onAddPhoto,
+                        )
+                    }
+                    if (details.plant.notes.isNotBlank()) {
+                        item {
+                            Text("Notes", style = MaterialTheme.typography.titleMedium)
+                            Text(details.plant.notes, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                    item {
+                        Text("Care history", style = MaterialTheme.typography.titleMedium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AssistChip(onClick = { onAddLog(CareType.FEED) }, label = { Text("+ Fed") })
+                            AssistChip(onClick = { onAddLog(CareType.REPOT) }, label = { Text("+ Repotted") })
+                        }
+                    }
+                    val logs = details.logs.sortedWith(compareByDescending<CareLog> { it.date }.thenByDescending { it.id })
+                    if (logs.isEmpty()) {
+                        item {
+                            Text(
+                                "No care logged yet.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                    items(logs, key = { it.id }) { log ->
+                        CareLogRow(log, onDelete = { onDeleteLog(log) })
+                        HorizontalDivider()
+                    }
+                }
+                val padding16 = PaddingValues(16.dp)
+                val spacing = Arrangement.spacedBy(12.dp)
+                if (landscape) {
+                    // Side by side, each half scrolling on its own.
+                    Row(modifier.fillMaxSize()) {
+                        LazyColumn(Modifier.weight(1f), contentPadding = padding16, verticalArrangement = spacing, content = infoItems)
+                        LazyColumn(Modifier.weight(1f), contentPadding = padding16, verticalArrangement = spacing, content = historyItems)
+                    }
+                } else {
+                    LazyColumn(modifier.fillMaxSize(), contentPadding = padding16, verticalArrangement = spacing) {
+                        infoItems()
+                        historyItems()
+                    }
                 }
             }
         }
