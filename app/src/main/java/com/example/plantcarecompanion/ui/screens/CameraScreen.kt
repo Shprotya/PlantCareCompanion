@@ -1,7 +1,7 @@
 package com.example.plantcarecompanion.ui.screens
 
-import android.content.res.Configuration
 import android.content.Context
+import com.example.plantcarecompanion.ui.components.isLandscape
 import android.util.Log
 import androidx.camera.core.ImageCaptureException
 import androidx.compose.foundation.shape.CircleShape
@@ -56,7 +56,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import com.example.plantcarecompanion.ui.components.CameraPermissionGate
 import com.example.plantcarecompanion.ui.components.CameraPreview
@@ -86,7 +85,7 @@ fun CameraScreen(
         }
     }
 
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = isLandscape()
     // Which camera is in use. Kept here, outside the Scaffold, so it survives rotation:
     // the Scaffold's layout changes between portrait and landscape.
     var lensFacing by rememberSaveable { mutableStateOf(CameraSelector.LENS_FACING_BACK) }

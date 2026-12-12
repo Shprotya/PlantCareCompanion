@@ -1,7 +1,7 @@
 package com.example.plantcarecompanion.ui
 
-import android.content.res.Configuration
 import androidx.compose.foundation.layout.Row
+import com.example.plantcarecompanion.ui.components.isLandscape
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -36,7 +36,6 @@ import com.example.plantcarecompanion.data.local.PlantWithDetails
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.UndoDeleteViewModel
 import kotlinx.coroutines.launch
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -63,7 +62,7 @@ import com.example.plantcarecompanion.navigation.navigateToTopLevel
 @Composable
 fun PlantCareApp(navController: NavHostController = rememberNavController()) {
     RequestNotificationPermission()
-    val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val isLandscape = isLandscape()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
     val showNavigation = TopLevelDestination.entries.any { currentDestination.isOn(it) }

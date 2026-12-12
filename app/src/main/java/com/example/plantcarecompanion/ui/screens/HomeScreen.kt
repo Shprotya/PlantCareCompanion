@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.WaterDrop
@@ -35,6 +37,7 @@ import com.example.plantcarecompanion.data.local.Plant
 import com.example.plantcarecompanion.ui.components.EmptyState
 import com.example.plantcarecompanion.ui.components.LoadingState
 import com.example.plantcarecompanion.ui.components.PlantThumbnail
+import com.example.plantcarecompanion.ui.components.isLandscape
 import com.example.plantcarecompanion.ui.components.waterStatus
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.HomeUiState
@@ -118,12 +121,15 @@ fun HomeContent(
                 actionLabel = "See all plants",
                 onAction = onSeeAllPlants,
             )
-            else -> LazyColumn(
+            // One column in portrait, two in landscape. Header and footer span the full width.
+            else -> LazyVerticalGrid(
+                columns = GridCells.Fixed(if (isLandscape()) 2 else 1),
                 modifier = modifier.fillMaxSize(),
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     val n = uiState.duePlants.size
                     Text(
                         if (n == 1) "1 plant needs water" else "$n plants need water",
@@ -134,7 +140,7 @@ fun HomeContent(
                 items(uiState.duePlants, key = { it.id }) { plant ->
                     DuePlantCard(plant, uiState.photoPaths[plant.id], onClick = { onPlantClick(plant.id) }, onWatered = { onWatered(plant) })
                 }
-                item {
+                item(span = { GridItemSpan(maxLineSpan) }) {
                     TextButton(onClick = onSeeAllPlants) { Text("See all plants") }
                 }
             }

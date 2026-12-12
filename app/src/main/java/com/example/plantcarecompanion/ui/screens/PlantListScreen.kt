@@ -8,8 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -38,6 +39,7 @@ import com.example.plantcarecompanion.data.local.Plant
 import com.example.plantcarecompanion.ui.components.EmptyState
 import com.example.plantcarecompanion.ui.components.LoadingState
 import com.example.plantcarecompanion.ui.components.PlantThumbnail
+import com.example.plantcarecompanion.ui.components.isLandscape
 import com.example.plantcarecompanion.ui.components.waterStatus
 import com.example.plantcarecompanion.viewmodel.AppViewModelProvider
 import com.example.plantcarecompanion.viewmodel.PlantListUiState
@@ -105,9 +107,12 @@ fun PlantListContent(
                 if (uiState.noMatches) {
                     EmptyState("No matches", "No plants match your search or filter.")
                 } else {
-                    LazyColumn(
+                    // One column in portrait, two side by side in landscape (instead of stretching).
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(if (isLandscape()) 2 else 1),
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(uiState.plants, key = { it.id }) { plant ->
                             PlantRow(plant, uiState.photoPaths[plant.id], onClick = { onPlantClick(plant.id) })
