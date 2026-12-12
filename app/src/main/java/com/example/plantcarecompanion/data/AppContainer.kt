@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.plantcarecompanion.data.local.PlantDatabase
 import com.example.plantcarecompanion.sensors.LightSensorManager
 import com.example.plantcarecompanion.sensors.ShakeDetector
+import com.example.plantcarecompanion.work.ReminderScheduler
 
 /**
  * A simple manual dependency container. It's created once in [PlantCareApplication]
@@ -21,4 +22,6 @@ class AppContainer(private val context: Context) {
     val shakeDetector: ShakeDetector by lazy { ShakeDetector(context) }
 
     val userPreferences: UserPreferencesRepository by lazy { UserPreferencesRepository(context) }
+
+    val reminderScheduler: ReminderScheduler by lazy { ReminderScheduler(context) }
 }
